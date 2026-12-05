@@ -1,0 +1,38 @@
+digraph config_start {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [shape=oval, label="Need a .config"];
+  q1 [shape=diamond, fillcolor="#fff4e0", label="Kernel for the\nmachine you are\nrunning on?"];
+  q1b [shape=diamond, fillcolor="#fff4e0", label="Want a lean,\nhardware-specific\nkernel?"];
+  q2 [shape=diamond, fillcolor="#fff4e0", label="General-purpose\ndistro-like target?"];
+  q3 [shape=diamond, fillcolor="#fff4e0", label="Minimal VM /\nCI / QEMU guest?"];
+  q4 [shape=diamond, fillcolor="#fff4e0", label="Embedded board\nor SoC?"];
+
+  a1 [label="Running config\ncp /boot/config-$(uname -r) .config\n(or zcat /proc/config.gz)\n+ make LSMOD=... localmodconfig"];
+  a1b [label="Running config\n+ make olddefconfig"];
+  a2 [label="Target distro config\n(/boot/config-* from the target)\n+ make olddefconfig"];
+  a3 [label="make defconfig kvm_guest.config\n(or ARCH=x86_64 tinyconfig + kvm_guest.config\n+ your fragments)"];
+  a4 [label="Board / SoC defconfig\nmake ARCH=arm64 defconfig\nor vendor_defconfig (Chapter 19)"];
+  a5 [label="allnoconfig + KCONFIG_ALLCONFIG\nor defconfig, then refine"];
+
+  fix [label="Common fix-ups\nclear SYSTEM_TRUSTED_KEYS / REVOCATION_KEYS,\nset LOCALVERSION, merge fragments\n(signing.config, btf.config ...)"];
+  review [label="Review: listnewconfig · diffconfig ·\nsavedefconfig into Git"];
+  done [shape=oval, label="Ready to build\n(Chapter 7)"];
+
+  start -> q1;
+  q1 -> q1b [label="yes"];
+  q1b -> a1 [label="yes"];
+  q1b -> a1b [label="no"];
+  q1 -> q2 [label="no"];
+  q2 -> a2 [label="yes"];
+  q2 -> q3 [label="no"];
+  q3 -> a3 [label="yes"];
+  q3 -> q4 [label="no"];
+  q4 -> a4 [label="yes"];
+  q4 -> a5 [label="no"];
+  a1 -> fix; a1b -> fix; a2 -> fix; a3 -> fix; a4 -> fix; a5 -> fix;
+  fix -> review -> done;
+}

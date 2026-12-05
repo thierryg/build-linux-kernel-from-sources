@@ -1,0 +1,24 @@
+digraph release_cycle {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  next     [label="linux-next\n(daily integration of subsystem trees,\nnext-YYYYMMDD)", fillcolor="#f2f2f2", color="#888888"];
+  prev     [label="Release N-1\n(e.g. 7.2, 16 Aug 2026)"];
+  merge    [label="Merge window, ~2 weeks\nnew features pulled from maintainers"];
+  rc1      [label="N-rc1 (e.g. 7.3-rc1, 30 Aug 2026)\nmerge window closes"];
+  rcs      [label="Weekly -rc2 ... -rc7 (sometimes -rc8)\nfixes and regressions only"];
+  rel      [label="Release N (e.g. 7.3, 18 Oct 2026)\n~9-10 weeks after N-1", fillcolor="#e6f4e6", color="#4a8a4a"];
+  stable   [label="Stable N.y (7.3.1, 7.3.2, ...)\nbackported fixes (stable-kernel-rules)"];
+  eol      [label="EOL\nshortly after N+1 has had\na few stable updates", fillcolor="#f2f2f2", color="#888888"];
+  lts      [label="Longterm (LTS)\nusually the last release of the year;\nmaintained for several years", fillcolor="#fff6e0", color="#b5852b"];
+  nextcyc  [label="Merge window for N+1 opens\nN+1-rc1 two weeks later\n(e.g. 7.4-rc1, 1 Nov 2026)"];
+
+  next -> merge [style=dashed, label=" feeds"];
+  prev -> merge -> rc1 -> rcs -> rel;
+  rel -> stable;
+  rel -> nextcyc [label=" immediately"];
+  stable -> eol [label=" most releases"];
+  stable -> lts [label=" one per year"];
+}

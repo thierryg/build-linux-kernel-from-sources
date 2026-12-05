@@ -1,0 +1,43 @@
+// Flowchart: will this kernel / module load? (Chapter 15)
+digraph load_decision {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  node [shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sb    [label="Secure Boot\nenabled?"];
+  img   [label="Kernel / UKI signed by\ndb, shim vendor cert\nor enrolled MOK?"];
+  msig  [label="CONFIG_MODULE_SIG=y\n(or lockdown active)?"];
+  signed[label="Module carries a\nparsable signature?"];
+  key   [label="Signing key in\nbuiltin / secondary /\nmachine keyring?"];
+  valid [label="Signature matches\nmodule contents?"];
+  force [label="MODULE_SIG_FORCE,\nmodule.sig_enforce=1\nor lockdown active?"];
+  node [shape=oval, style="filled"];
+  start [label="Power on", fillcolor="#eef3fb", color="#4a6fa5"];
+  noboot[label="Kernel refused:\n\"bad shim signature\"", fillcolor="#fde8e8", color="#b54a4a"];
+  modreq[label="insmod / modprobe foo.ko", fillcolor="#eef3fb", color="#4a6fa5"];
+  ok    [label="Module loads", fillcolor="#e6f4e6", color="#4a8a4a"];
+  taint [label="Module loads,\nkernel tainted 'E'", fillcolor="#fff6e0", color="#b5852b"];
+  ok2   [label="Module loads\n(unverified)", fillcolor="#f2f2f2", color="#888888"];
+  rej   [label="Rejected\n(EKEYREJECTED / EPERM)", fillcolor="#fde8e8", color="#b54a4a"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5"];
+  boots [label="Kernel boots"];
+
+  start -> sb;
+  sb -> img   [label=" yes"];
+  sb -> boots [label=" no"];
+  img -> boots [label=" yes"];
+  img -> noboot [label=" no"];
+  boots -> modreq;
+  modreq -> msig;
+  msig -> signed [label=" yes"];
+  msig -> ok2 [label=" no: no check"];
+  signed -> key  [label=" yes"];
+  signed -> force [label=" no (unsigned)"];
+  key -> valid [label=" yes"];
+  key -> force [label=" no (unknown key)"];
+  valid -> ok  [label=" yes"];
+  valid -> rej [label=" no (tampered)"];
+  force -> rej   [label=" yes"];
+  force -> taint [label=" no (MODULE_SIG=y,\n permissive)"];
+}

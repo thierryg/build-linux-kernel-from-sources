@@ -1,0 +1,19 @@
+digraph dkms_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  src    [label="/usr/src/hello-1.0/\n(sources + dkms.conf)"];
+  add    [label="dkms add\n(register in /var/lib/dkms)"];
+  kern   [label="New kernel installed\n(linux-image + linux-headers,\nkernel + kernel-devel, ...)", fillcolor="#fff6e0", color="#b5852b"];
+  hook   [label="Hook: postinst.d / kernel-install\nplugin / alpm hook\n-> dkms autoinstall"];
+  build  [label="dkms build -k <release>\nmake -C /lib/modules/<release>/build M=..."];
+  sign   [label="Sign with MOK key\n(Secure Boot)", fillcolor="#fde8e8", color="#b54a4a"];
+  inst   [label="dkms install\n/lib/modules/<release>/updates/dkms\n+ depmod (+ initramfs if REMAKE_INITRD)"];
+  load   [label="modprobe hello\non the new kernel", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  src -> add -> hook;
+  kern -> hook;
+  hook -> build -> sign -> inst -> load;
+}

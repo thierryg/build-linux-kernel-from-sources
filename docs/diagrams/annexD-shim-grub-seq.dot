@@ -1,0 +1,30 @@
+// Annex D, Figure D.6: UEFI firmware -> shim -> GRUB -> kernel EFI stub -> initramfs.
+digraph annexD_shim_grub_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.32, nodesep=0.9];
+  node  [width=1.4];
+  fw [label="UEFI firmware\n(db, dbx)"]; shim [label="shimx64.efi\n(vendor cert, MOK,\nSBAT)"]; grub [label="grubx64.efi\n(grub.cfg / BLS)"]; stub [label="Kernel EFI stub\n(vmlinuz = bzImage)"]; dec [label="Decompressor +\nkernel proper"];
+  {rank=same; edge [style=invis]; fw -> shim -> grub -> stub -> dec;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  fw -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9 -> a10 -> a11 -> a12;
+  shim -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 -> b8 -> b9 -> b10 -> b11 -> b12;
+  grub -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10 -> c11 -> c12;
+  stub -> d1 -> d2 -> d3 -> d4 -> d5 -> d6 -> d7 -> d8 -> d9 -> d10 -> d11 -> d12;
+  dec -> e1 -> e2 -> e3 -> e4 -> e5 -> e6 -> e7 -> e8 -> e9 -> e10 -> e11 -> e12;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; a1; b1; c1; d1; e1}  a1 -> b1 [label="[V1] Boot#### -> \\EFI\\<distro>\\shimx64.efi\nverify Authenticode with db, not in dbx", color="#a54a4a", fontcolor="#a54a4a"];
+  {rank=same; a2; b2; c2; d2; e2}  b2 -> b2 [label="SBAT check;\nload MokList"];
+  {rank=same; a3; b3; c3; d3; e3}  b3 -> c3 [label="[V2] verify grubx64.efi:\nvendor cert or MOK", color="#a54a4a", fontcolor="#a54a4a"];
+  {rank=same; a4; b4; c4; d4; e4}  c4 -> c4 [label="read grub.cfg, menu;\nlinux /vmlinuz-<rel>"];
+  {rank=same; a5; b5; c5; d5; e5}  c5 -> b5 [label="[V3] shim_lock / LoadImage:\nverify vmlinuz (PE, compressed)", color="#a54a4a", fontcolor="#a54a4a"];
+  {rank=same; a6; b6; c6; d6; e6}  c6 -> c6 [label="initrd /initrd.img-<rel>:\nread file, NOT verified"];
+  {rank=same; a7; b7; c7; d7; e7}  c7 -> d7 [label="start kernel: StartImage + LoadFile2,\nor EFI handover entry (x86 linuxefi)"];
+  {rank=same; a8; b8; c8; d8; e8}  d8 -> c8 [label="LoadFile2 (if used): GRUB serves\ninitrd, stub measures it (PCR 9)", style=dashed];
+  {rank=same; a9; b9; c9; d9; e9}  d9 -> e9 [label="ExitBootServices;\njump to decompressor"];
+  {rank=same; a10; b10; c10; d10; e10}  e10 -> e10 [label="choose address (KASLR),\ndecompress payload,\napply relocations"];
+  {rank=same; a11; b11; c11; d11; e11}  e11 -> e11 [label="start_kernel(): unpack initramfs\n(RD_*), run /init"];
+  {rank=same; a12; b12; c12; d12; e12}  e12 -> e12 [label="[V4] modules: PKCS#7 per .ko\n(lockdown under Secure Boot)", color="#a54a4a", fontcolor="#a54a4a"];
+}

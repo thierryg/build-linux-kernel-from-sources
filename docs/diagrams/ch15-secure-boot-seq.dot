@@ -1,0 +1,46 @@
+// Sequence diagram generated in the house style (see Chapter 15).
+digraph ch15_secure_boot_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, forcelabels=true, ranksep=0.5, nodesep=0.5];
+  node  [width=1.4];
+  fw [label="UEFI firmware
+(db / dbx)"];
+  shim [label="shim
+(+ MOK list)"];
+  bl [label="GRUB or
+systemd-boot"];
+  k [label="Kernel
+(EFI stub)"];
+  kr [label="Keyrings
+builtin/secondary/
+machine/platform"];
+  ml [label="Module loader
+(+ lockdown LSM)"];
+  {rank=same; edge [style=invis]; fw -> shim -> bl -> k -> kr -> ml;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  fw -> fw_1 -> fw_2 -> fw_3 -> fw_4 -> fw_5 -> fw_6 -> fw_7 -> fw_8 -> fw_9 -> fw_10 -> fw_11;
+  shim -> shim_1 -> shim_2 -> shim_3 -> shim_4 -> shim_5 -> shim_6 -> shim_7 -> shim_8 -> shim_9 -> shim_10 -> shim_11;
+  bl -> bl_1 -> bl_2 -> bl_3 -> bl_4 -> bl_5 -> bl_6 -> bl_7 -> bl_8 -> bl_9 -> bl_10 -> bl_11;
+  k -> k_1 -> k_2 -> k_3 -> k_4 -> k_5 -> k_6 -> k_7 -> k_8 -> k_9 -> k_10 -> k_11;
+  kr -> kr_1 -> kr_2 -> kr_3 -> kr_4 -> kr_5 -> kr_6 -> kr_7 -> kr_8 -> kr_9 -> kr_10 -> kr_11;
+  ml -> ml_1 -> ml_2 -> ml_3 -> ml_4 -> ml_5 -> ml_6 -> ml_7 -> ml_8 -> ml_9 -> ml_10 -> ml_11;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; fw_1; shim_1; bl_1; k_1; kr_1; ml_1}  fw_1 -> shim_1 [xlabel="verify shimx64.efi with db (not in dbx, SBAT ok)"];
+  {rank=same; fw_2; shim_2; bl_2; k_2; kr_2; ml_2}  shim_2 -> shim_2 [label="load MokList; MokManager if a
+request is pending", dir=forward, headport=e, tailport=e];
+  {rank=same; fw_3; shim_3; bl_3; k_3; kr_3; ml_3}  shim_3 -> bl_3 [xlabel="verify boot loader: vendor cert or MOK"];
+  {rank=same; fw_4; shim_4; bl_4; k_4; kr_4; ml_4}  bl_4 -> shim_4 [xlabel="shim_lock: verify kernel/UKI"];
+  {rank=same; fw_5; shim_5; bl_5; k_5; kr_5; ml_5}  shim_5 -> bl_5 [xlabel="OK (signed by db, vendor cert or MOK)", style=dashed];
+  {rank=same; fw_6; shim_6; bl_6; k_6; kr_6; ml_6}  bl_6 -> k_6 [xlabel="start kernel (initrd, cmdline)"];
+  {rank=same; fw_7; shim_7; bl_7; k_7; kr_7; ml_7}  k_7 -> kr_7 [xlabel="load built-in certs; db -> .platform;
+MokListRT -> .machine (or .platform)"];
+  {rank=same; fw_8; shim_8; bl_8; k_8; kr_8; ml_8}  k_8 -> ml_8 [xlabel="Secure Boot detected: lockdown=integrity
+(distribution patch or lockdown=)"];
+  {rank=same; fw_9; shim_9; bl_9; k_9; kr_9; ml_9}  ml_9 -> kr_9 [xlabel="finit_module(foo.ko): verify PKCS#7
+against secondary (incl. machine) keyring"];
+  {rank=same; fw_10; shim_10; bl_10; k_10; kr_10; ml_10}  kr_10 -> ml_10 [xlabel="valid -> load / unknown -> reject
+(enforced) or taint 'E'", style=dashed];
+}

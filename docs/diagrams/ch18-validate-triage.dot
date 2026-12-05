@@ -1,0 +1,29 @@
+// Triage of a post-boot finding (taint flag, kernel log line, failed unit):
+// blocking defect, known-benign noise, or environment problem.
+digraph validate_triage {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="Finding after boot\n(taint, dmesg line, failed unit,\nmissing device)", shape=oval, style="filled", fillcolor="#ffffff"];
+  d1 [label="Splat? Oops, BUG,\nWARNING: CPU, sanitizer,\nlockdep, lockup, taint D/W/L/B/M", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  d2 [label="Also present with the\nprevious (known-good)\nkernel?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  d3 [label="Caused by the test\nenvironment? (missing\nlibrary, firmware, tool)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  d4 [label="Affects a feature\nthe target uses?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  block [label="BLOCKER: no-go\ndecode (decode_stacktrace.sh),\nbisect, report (Chapter 17)", fillcolor="#fdeaea", color="#a54a4a"];
+  regr  [label="REGRESSION: no-go\nbisect between the two kernels,\nreport with #regzbot"];
+  envfix [label="Fix the environment\n(linux-firmware, libraries),\nrerun the check"];
+  benign [label="Known-benign: document it,\nadd to the --ignore list\nwith a reason and an owner", fillcolor="#e6f4e6", color="#4a8a4a"];
+  minor  [label="Pre-existing defect:\nticket, does not block\nthis release"];
+
+  start -> d1;
+  d1 -> block [label=" yes"];
+  d1 -> d2    [label=" no"];
+  d2 -> d3    [label=" no (new)"];
+  d2 -> d4    [label=" yes"];
+  d3 -> envfix [label=" yes"];
+  d3 -> regr   [label=" no"];
+  d4 -> minor  [label=" yes"];
+  d4 -> benign [label=" no"];
+}

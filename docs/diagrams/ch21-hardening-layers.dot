@@ -1,0 +1,20 @@
+// Layered overview of kernel hardening (Chapter 21)
+digraph hardening_layers {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  attacker [label="Attacker: unprivileged local user, container, network peer,\nmalicious device (USB, Thunderbolt/DMA), guest VM", shape=oval, style="filled", fillcolor="#fde8e8", color="#b54a4a"];
+  l1 [label="1. Reduce attack surface (Section 21.4)\nno unused drivers/filesystems/protocols, no legacy syscalls;\nunprivileged userns, BPF, io_uring, userfaultfd restricted;\nmodules signed or disabled"];
+  l2 [label="2. Eliminate bug classes (Section 21.3)\nINIT_STACK_ALL_ZERO, INIT_ON_ALLOC/FREE, FORTIFY_SOURCE,\nHARDENED_USERCOPY, UBSAN_BOUNDS (trap), counted_by, refcount_t"];
+  l3 [label="3. Make exploitation harder (Section 21.3)\nKASLR, STRICT_KERNEL_RWX, stack protector, VMAP_STACK,\nslab hardening (freelist, buckets, partitioned kmalloc),\nCFI / IBT / shadow stack, CPU speculation mitigations"];
+  l4 [label="4. Detect and contain (Sections 21.5, 21.10)\nLSMs (SELinux, AppArmor, Landlock, Yama, lockdown),\nseccomp, BUG_ON_DATA_CORRUPTION, KFENCE, oops=panic, LKRG"];
+  l5 [label="5. Integrity (Section 21.6, Chapter 15)\nSecure Boot, signed modules, lockdown, IMA/EVM,\ndm-verity, fs-verity, IPE, TPM measured boot", fillcolor="#fdeaea", color="#a54a4a"];
+  l6 [label="6. Keep patched (Section 21.15)\nstable/LTS updates, CVE tracking, livepatch,\nautomated rebuild, sign and test", fillcolor="#e6f4e6", color="#4a8a4a"];
+  kernel [label="Running kernel and its data", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  attacker -> l1 -> l2 -> l3 -> l4 -> l5 -> kernel;
+  l6 -> l1 [style=dashed, label=" removes known bugs\n at every layer"];
+  l6 -> kernel [style=dashed];
+}

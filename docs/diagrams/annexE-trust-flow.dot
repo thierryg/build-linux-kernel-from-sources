@@ -1,0 +1,35 @@
+// Annex E, Figure E.3: is my boot chain trustworthy? Decision path from firmware to root file system.
+digraph annexE_trust_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  node [width=2.6];
+
+  start [label="Start: power on", shape=oval, style="filled", fillcolor="#ffffff"];
+  q1 [label="Firmware setup and\nboot order locked\n(password, no USB/PXE)?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q2 [label="Firmware verifies the\nfirst loader (UEFI Secure Boot,\nor SoC ROM + signed SPL)?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q3 [label="Loader verifies the kernel\n(shim_lock, UKI signature,\nsigned FIT)?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q4 [label="Command line protected?\n(UKI .cmdline, CMDLINE_FORCE /\nCMDLINE_OVERRIDE, locked loader)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q5 [label="Initramfs protected?\n(inside a signed UKI or FIT,\nor built into the kernel)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q6 [label="Kernel enforces signatures?\n(lockdown, module.sig_enforce,\nKEXEC_SIG)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q7 [label="Root file system\nverified or encrypted?\n(dm-verity, LUKS2 + TPM2 PCR policy)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  ok [label="Trustworthy chain\n(within the threat model)", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  f1 [label="Set firmware password, disable\nexternal boot, lock boot order\n(Section E.4.1)", fillcolor="#fdeaea", color="#a54a4a"];
+  f2 [label="Enable Secure Boot (shim + MOK\nor own keys, Chapter 15), or\nSoC secure boot + signed SPL (19.6.5)", fillcolor="#fdeaea", color="#a54a4a"];
+  f3 [label="Sign the kernel (sbsign / ukify /\nmkimage -k); refuse unsigned\n(FIT: required = conf)", fillcolor="#fdeaea", color="#a54a4a"];
+  f4 [label="Use a UKI, or lock the loader\n(GRUB superusers, editor no,\nU-Boot no console/env)", fillcolor="#fdeaea", color="#a54a4a"];
+  f5 [label="Move the initramfs into the UKI\nor FIT; or measure it (PCR 9)\nand bind secrets to it", fillcolor="#fdeaea", color="#a54a4a"];
+  f6 [label="lockdown=integrity,\nmodule signing enforced,\nkexec_file_load + KEXEC_SIG", fillcolor="#fdeaea", color="#a54a4a"];
+  f7 [label="dm-verity for read-only roots,\nLUKS2 bound to signed PCR 11\npolicy for read-write roots", fillcolor="#fdeaea", color="#a54a4a"];
+
+  start -> q1;
+  q1 -> q2 [label=" yes"];  q1 -> f1 [label=" no"];  f1 -> q2;
+  q2 -> q3 [label=" yes"];  q2 -> f2 [label=" no"];  f2 -> q3;
+  q3 -> q4 [label=" yes"];  q3 -> f3 [label=" no"];  f3 -> q4;
+  q4 -> q5 [label=" yes"];  q4 -> f4 [label=" no"];  f4 -> q5;
+  q5 -> q6 [label=" yes"];  q5 -> f5 [label=" no"];  f5 -> q6;
+  q6 -> q7 [label=" yes"];  q6 -> f6 [label=" no"];  f6 -> q7;
+  q7 -> ok [label=" yes"];  q7 -> f7 [label=" no"];  f7 -> ok;
+}

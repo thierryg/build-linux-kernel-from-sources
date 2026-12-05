@@ -1,0 +1,43 @@
+// Sequence diagram generated in the house style (see Chapter 15).
+digraph ch15_module_sign_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, forcelabels=true, ranksep=0.5, nodesep=0.5];
+  node  [width=1.4];
+  dev [label="Developer"];
+  kb [label="Kbuild (make)"];
+  certs [label="certs/
+(openssl, extract-cert)"];
+  vml [label="vmlinux
+(system keyring)"];
+  sf [label="scripts/sign-file"];
+  ko [label="module .ko"];
+  {rank=same; edge [style=invis]; dev -> kb -> certs -> vml -> sf -> ko;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  dev -> dev_1 -> dev_2 -> dev_3 -> dev_4 -> dev_5 -> dev_6 -> dev_7 -> dev_8 -> dev_9 -> dev_10 -> dev_11 -> dev_12;
+  kb -> kb_1 -> kb_2 -> kb_3 -> kb_4 -> kb_5 -> kb_6 -> kb_7 -> kb_8 -> kb_9 -> kb_10 -> kb_11 -> kb_12;
+  certs -> certs_1 -> certs_2 -> certs_3 -> certs_4 -> certs_5 -> certs_6 -> certs_7 -> certs_8 -> certs_9 -> certs_10 -> certs_11 -> certs_12;
+  vml -> vml_1 -> vml_2 -> vml_3 -> vml_4 -> vml_5 -> vml_6 -> vml_7 -> vml_8 -> vml_9 -> vml_10 -> vml_11 -> vml_12;
+  sf -> sf_1 -> sf_2 -> sf_3 -> sf_4 -> sf_5 -> sf_6 -> sf_7 -> sf_8 -> sf_9 -> sf_10 -> sf_11 -> sf_12;
+  ko -> ko_1 -> ko_2 -> ko_3 -> ko_4 -> ko_5 -> ko_6 -> ko_7 -> ko_8 -> ko_9 -> ko_10 -> ko_11 -> ko_12;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; dev_1; kb_1; certs_1; vml_1; sf_1; ko_1}  dev_1 -> kb_1 [xlabel="make O=build (MODULE_SIG=y,
+MODULE_SIG_ALL=y): build vmlinux"];
+  {rank=same; dev_2; kb_2; certs_2; vml_2; sf_2; ko_2}  kb_2 -> certs_2 [xlabel="default MODULE_SIG_KEY?
+copy default_x509.genkey -> x509.genkey"];
+  {rank=same; dev_3; kb_3; certs_3; vml_3; sf_3; ko_3}  certs_3 -> certs_3 [label="GENKEY: openssl req -x509
+-> signing_key.pem (key + cert)", dir=forward, headport=e, tailport=e];
+  {rank=same; dev_4; kb_4; certs_4; vml_4; sf_4; ko_4}  certs_4 -> vml_4 [xlabel="CERT: signing_key.x509 linked into
+system_certificates.o (.builtin_trusted_keys)"];
+  {rank=same; dev_5; kb_5; certs_5; vml_5; sf_5; ko_5}  kb_5 -> ko_5 [xlabel="make modules: build unsigned .ko"];
+  {rank=same; dev_6; kb_6; certs_6; vml_6; sf_6; ko_6}  dev_6 -> kb_6 [xlabel="make modules_install [INSTALL_MOD_STRIP=1]"];
+  {rank=same; dev_7; kb_7; certs_7; vml_7; sf_7; ko_7}  kb_7 -> ko_7 [xlabel="install (strip first, if requested)"];
+  {rank=same; dev_8; kb_8; certs_8; vml_8; sf_8; ko_8}  kb_8 -> sf_8 [xlabel="SIGN: sign-file $(MODULE_SIG_HASH)
+signing_key.pem signing_key.x509 foo.ko"];
+  {rank=same; dev_9; kb_9; certs_9; vml_9; sf_9; ko_9}  sf_9 -> ko_9 [xlabel="append PKCS#7 + '~Module signature appended~'"];
+  {rank=same; dev_10; kb_10; certs_10; vml_10; sf_10; ko_10}  kb_10 -> dev_10 [xlabel="DEPMOD done; modules signed", style=dashed];
+  {rank=same; dev_11; kb_11; certs_11; vml_11; sf_11; ko_11}  dev_11 -> certs_11 [xlabel="move/destroy signing_key.pem
+(or keep it secret for external modules)", style=dashed];
+}

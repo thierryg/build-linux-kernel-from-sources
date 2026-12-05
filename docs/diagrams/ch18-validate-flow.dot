@@ -1,0 +1,43 @@
+// Validation workflow with go/no-go gates, from the build to the fleet rollout.
+digraph validate_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start  [label="New release or patch", shape=oval, style="filled", fillcolor="#ffffff"];
+  build  [label="Build\nkernel-build.sh (Chapter 7)"];
+  g1     [label="Build clean?\nno new warnings (W=1),\nno modpost errors", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  art    [label="Artifact sanity\nkernel-sanity-check.sh build"];
+  g2     [label="No FAIL?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  vm     [label="VM smoke test\nkernel-qemu-test.sh -r guest script"];
+  g3     [label="Userspace reached,\nguest sanity OK?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sign   [label="Sign image and modules\n(Chapter 15)", fillcolor="#fdeaea", color="#a54a4a"];
+  canary [label="Install on canary, one-shot boot\ngrub-reboot / bootctl set-oneshot\n(Chapter 9)"];
+  g4     [label="Post-boot sanity OK?\nkernel-sanity-check.sh system\n--baseline", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  suites [label="Regression suites, soak,\nperformance comparison"];
+  g5     [label="Go/no-go criteria met?\n(Section 18.11)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  fleet  [label="Make default on canary ring,\nthen staged fleet rollout\n(old kernel kept as fallback)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  fix    [label="Stop: triage, fix or bisect\n(Chapters 17, 24)"];
+  back   [label="Reboot into previous kernel\n(automatic: one-shot entry)"];
+  done   [label="Released", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> build -> g1;
+  g1 -> art   [label=" yes"];
+  g1 -> fix   [label=" no"];
+  art -> g2;
+  g2 -> vm    [label=" yes"];
+  g2 -> fix   [label=" no"];
+  vm -> g3;
+  g3 -> sign  [label=" yes"];
+  g3 -> fix   [label=" no"];
+  sign -> canary -> g4;
+  g4 -> suites [label=" yes"];
+  g4 -> back   [label=" no"];
+  back -> fix;
+  suites -> g5;
+  g5 -> fleet  [label=" go"];
+  g5 -> back   [label=" no-go"];
+  fleet -> done;
+  fix -> build [style=dashed, label=" new build"];
+}

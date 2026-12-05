@@ -1,0 +1,38 @@
+// Annex F: from a kernel stack trace to a source line.
+digraph trace_decode_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start   [label="Stack trace in dmesg, journal,\nnetconsole, pstore or vmcore", shape=oval, style="filled", fillcolor="#ffffff"];
+  symb    [label="Frames symbolic?\n(func+0x12/0x40)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  raw     [label="Only hex addresses (KALLSYMS=n):\nsubtract the KASLR offset\n(\"Kernel Offset:\" line), then\nnm -n System.map or addr2line"];
+  match   [label="Exact matching vmlinux?\n(same build: release, #N,\nbuild ID)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  getv    [label="Get it: your build tree, -dbg /\n-debuginfo / -dbgsym package,\nor debuginfod-find (build ID)"];
+  dwarf   [label="Has DWARF?\n(readelf -S: .debug_info)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  nodw    [label="Function names only:\nobjdump -d --start-address,\nread the assembly", fillcolor="#fdeaea", color="#a54a4a"];
+  mod     [label="Frame in a module?\n(\"[foo]\" suffix)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  modko   [label="Use the unstripped foo.ko of the\nsame build (or /usr/lib/debug/...)\nfaddr2line foo.ko func+off/size"];
+  core    [label="faddr2line vmlinux func+off/size\nor decode_stacktrace.sh vmlinux\n<srctree> <modules dir>"];
+  rip     [label="RIP line: use faddr2line or -R;\ncall frames: return addresses,\nthe call is the line before"];
+  gdb     [label="Need variables or inlining detail?\ngdb vmlinux: list *(func+0x12),\ninfo line; crash for a vmcore"];
+  done    [label="Source line found", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> symb;
+  symb -> raw   [label=" no"];
+  symb -> match [label=" yes (KASLR\n does not matter)"];
+  raw -> match;
+  match -> getv [label=" no"];
+  getv -> match [style=dashed, label=" retry"];
+  match -> dwarf [label=" yes"];
+  dwarf -> nodw [label=" no"];
+  dwarf -> mod  [label=" yes"];
+  mod -> modko [label=" yes"];
+  mod -> core  [label=" no"];
+  modko -> rip;
+  core -> rip;
+  rip -> gdb;
+  gdb -> done;
+  nodw -> done [style=dashed, label=" approximate"];
+}

@@ -1,0 +1,33 @@
+// Annex E, Figure E.1: where the kernel command line comes from, and which Kconfig decides.
+digraph annexE_cmdline_sources {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  ldr  [label="Boot loader command line\n(grub.cfg linux ..., BLS options, extlinux APPEND,\nU-Boot bootargs, DT /chosen/bootargs, ATAG_CMDLINE,\nEFI load options, kexec --command-line)"];
+  uki  [label="UKI .cmdline section\n(signed; systemd-stub ignores the loader\ncommand line under Secure Boot)", fillcolor="#fdeaea", color="#a54a4a"];
+  bic  [label="Built-in CONFIG_CMDLINE\n(x86: CMDLINE_BOOL + CMDLINE;\narm, arm64, riscv, ...: CMDLINE)"];
+  bcf  [label="bootconfig\n(appended to initrd, or BOOT_CONFIG_EMBED;\nkernel.* and init.* keys)"];
+
+  pol  [label="Architecture policy", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  over [label="Built-in only\nx86 CMDLINE_OVERRIDE\narm/arm64/riscv/loongarch/powerpc\nCMDLINE_FORCE", fillcolor="#e6f4e6", color="#4a8a4a"];
+  ext  [label="Built-in + loader\nx86 default with CMDLINE_BOOL (built-in first)\narm/riscv/loongarch/powerpc/sh CMDLINE_EXTEND"];
+  fb   [label="Loader, built-in as fallback\narm/arm64/powerpc/sh CMDLINE_FROM_BOOTLOADER\nriscv CMDLINE_FALLBACK, loongarch CMDLINE_BOOTLOADER"];
+  eff  [label="Effective command line\n/proc/cmdline, 'Kernel command line:' in dmesg", shape=oval, style="filled", fillcolor="#ffffff"];
+  bcq  [label="bootconfig on the command line,\nor BOOT_CONFIG_FORCE?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  final [label="Parameters seen by the kernel and init\n(/proc/bootconfig)", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  ldr -> uki [style=dashed, label=" UKI + Secure Boot:\n loader string dropped"];
+  ldr -> pol;
+  uki -> pol [label=" becomes the\n loader string"];
+  bic -> pol;
+  pol -> over [label=" force / override"];
+  pol -> ext [label=" extend"];
+  pol -> fb [label=" from bootloader\n (default on arm/arm64)"];
+  over -> eff; ext -> eff; fb -> eff;
+  eff -> bcq;
+  bcf -> bcq [style=dashed];
+  bcq -> final [label=" yes: bootconfig keys\n merged in"];
+  bcq -> final [label=" no", style=dashed];
+}

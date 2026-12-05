@@ -1,0 +1,36 @@
+// Sequence diagram: manual installation with make install and an optional signing step.
+digraph install_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  usr [label="User"];
+  sb  [label="sbsign\n(Secure Boot only)", fillcolor="#f7f1e3"];
+  mk  [label="make\n(scripts/install.sh)"];
+  ik  [label="installkernel hook\n(debianutils /\nkernel-install)"];
+  ir  [label="initramfs tool\n(initramfs-tools,\ndracut, mkinitcpio)"];
+  bl  [label="boot loader config\n(grub.cfg, BLS entry,\nUKI)"];
+  {rank=same; edge [style=invis]; usr -> sb -> mk -> ik -> ir -> bl;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  usr -> u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7 -> u8 -> u9;
+  sb  -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9;
+  mk  -> m1 -> m2 -> m3 -> m4 -> m5 -> m6 -> m7 -> m8 -> m9;
+  ik  -> k1 -> k2 -> k3 -> k4 -> k5 -> k6 -> k7 -> k8 -> k9;
+  ir  -> r1 -> r2 -> r3 -> r4 -> r5 -> r6 -> r7 -> r8 -> r9;
+  bl  -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 -> b8 -> b9;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; u1; s1; m1; k1; r1; b1}  u1 -> m1 [xlabel="1. sudo make modules_install"];
+  {rank=same; u2; s2; m2; k2; r2; b2}  m2 -> u2 [xlabel="2. /lib/modules/<rel> + depmod", style=dashed];
+  {rank=same; u3; s3; m3; k3; r3; b3}  u3 -> s3 [xlabel="3. sign bzImage (MOK/db key)"];
+  {rank=same; u4; s4; m4; k4; r4; b4}  s4 -> u4 [xlabel="4. bzImage.signed", style=dashed];
+  {rank=same; u5; s5; m5; k5; r5; b5}  u5 -> m5 [xlabel="5. sudo make install"];
+  {rank=same; u6; s6; m6; k6; r6; b6}  m6 -> k6 [xlabel="6. exec installkernel <rel> <image> System.map /boot"];
+  {rank=same; u7; s7; m7; k7; r7; b7}  k7 -> r7 [xlabel="7. hook: build initramfs"];
+  {rank=same; u8; s8; m8; k8; r8; b8}  k8 -> b8 [xlabel="8. update-grub / BLS / UKI"];
+  {rank=same; u9; s9; m9; k9; r9; b9}  b9 -> u9 [xlabel="9. new entry (default unchanged)", style=dashed];
+}

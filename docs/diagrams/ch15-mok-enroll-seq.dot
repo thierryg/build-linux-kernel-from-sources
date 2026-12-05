@@ -1,0 +1,38 @@
+// Sequence diagram generated in the house style (see Chapter 15).
+digraph ch15_mok_enroll_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, forcelabels=true, ranksep=0.5, nodesep=0.5];
+  node  [width=1.4];
+  adm [label="Administrator"];
+  mok [label="mokutil"];
+  nv [label="Firmware NVRAM
+(EFI variables)"];
+  mm [label="shim /
+MokManager"];
+  k [label="Kernel
+.machine keyring"];
+  {rank=same; edge [style=invis]; adm -> mok -> nv -> mm -> k;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  adm -> adm_1 -> adm_2 -> adm_3 -> adm_4 -> adm_5 -> adm_6 -> adm_7 -> adm_8 -> adm_9 -> adm_10 -> adm_11;
+  mok -> mok_1 -> mok_2 -> mok_3 -> mok_4 -> mok_5 -> mok_6 -> mok_7 -> mok_8 -> mok_9 -> mok_10 -> mok_11;
+  nv -> nv_1 -> nv_2 -> nv_3 -> nv_4 -> nv_5 -> nv_6 -> nv_7 -> nv_8 -> nv_9 -> nv_10 -> nv_11;
+  mm -> mm_1 -> mm_2 -> mm_3 -> mm_4 -> mm_5 -> mm_6 -> mm_7 -> mm_8 -> mm_9 -> mm_10 -> mm_11;
+  k -> k_1 -> k_2 -> k_3 -> k_4 -> k_5 -> k_6 -> k_7 -> k_8 -> k_9 -> k_10 -> k_11;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; adm_1; mok_1; nv_1; mm_1; k_1}  adm_1 -> mok_1 [xlabel="openssl req ... -> MOK.der;
+mokutil --import MOK.der"];
+  {rank=same; adm_2; mok_2; nv_2; mm_2; k_2}  mok_2 -> adm_2 [xlabel="ask one-time password", style=dashed];
+  {rank=same; adm_3; mok_3; nv_3; mm_3; k_3}  mok_3 -> nv_3 [xlabel="write MokNew (key + password hash)"];
+  {rank=same; adm_4; mok_4; nv_4; mm_4; k_4}  adm_4 -> mm_4 [xlabel="reboot"];
+  {rank=same; adm_5; mok_5; nv_5; mm_5; k_5}  nv_5 -> mm_5 [xlabel="shim sees MokNew -> start MokManager"];
+  {rank=same; adm_6; mok_6; nv_6; mm_6; k_6}  mm_6 -> adm_6 [xlabel="Enroll MOK? View key, Continue, Yes, password", style=dashed];
+  {rank=same; adm_7; mok_7; nv_7; mm_7; k_7}  mm_7 -> nv_7 [xlabel="append key to MokList; delete MokNew"];
+  {rank=same; adm_8; mok_8; nv_8; mm_8; k_8}  mm_8 -> k_8 [xlabel="reboot; shim exposes MokListRT
+(EFI config table / variable)"];
+  {rank=same; adm_9; mok_9; nv_9; mm_9; k_9}  k_9 -> k_9 [label="load MOK certs into .machine
+(or .platform)", dir=forward, headport=e, tailport=e];
+  {rank=same; adm_10; mok_10; nv_10; mm_10; k_10}  adm_10 -> k_10 [xlabel="mokutil --test-key; keyctl list %:.machine"];
+}

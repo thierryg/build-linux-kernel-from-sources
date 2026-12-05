@@ -1,0 +1,41 @@
+digraph install_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [shape=oval, label="Kernel configured and built\n(unique LOCALVERSION)"];
+  fam   [shape=diamond, fillcolor="#fff4e0", label="Distribution\nfamily?"];
+  deb   [label="Debian / Ubuntu / Mint\nmake bindeb-pkg\napt install ./linux-image-*.deb"];
+  rpm   [label="Fedora / RHEL / SUSE\nmake binrpm-pkg\ndnf | zypper install ./kernel-*.rpm"];
+  arch  [label="Arch\nmake pacman-pkg or ABS makepkg\npacman -U"];
+  gen   [label="Gentoo\nmake modules_install install\n(installkernel USE flags)\nor gentoo-kernel"];
+  oth   [shape=diamond, fillcolor="#fff4e0", label="Package\nwanted?"];
+  nat   [label="Native recipe: abuild, xbps-src,\nNix expression, or make tar-pkg"];
+  man   [label="Manual: modules_install,\ncopy image, initramfs,\nboot loader (Section 9.2-9.5)"];
+  sbq   [shape=diamond, fillcolor="#fff4e0", label="Secure Boot\nenabled?"];
+  sign  [label="Sign the image (sbsign, ukify,\nsbctl, pesign) with a key in\nMOK or db; modules signed at build\n(Chapter 15)", fillcolor="#f7f1e3"];
+  once  [label="Boot it once\n(grub-reboot, bootctl set-oneshot,\nefibootmgr --bootnext)"];
+  ok    [shape=diamond, fillcolor="#fff4e0", label="Boots and\nworks?"];
+  def   [label="Make it the default\n(grub-set-default, bootctl set-default)"];
+  fix   [label="Reset: fallback kernel boots;\ndebug (Chapter 17/22), remove (9.8)"];
+  done  [shape=oval, label="Done"];
+
+  start -> fam;
+  fam -> deb  [label=" Debian"];
+  fam -> rpm  [label=" RPM"];
+  fam -> arch [label=" Arch"];
+  fam -> gen  [label=" Gentoo"];
+  fam -> oth  [label=" other /\n embedded"];
+  oth -> nat  [label=" yes"];
+  oth -> man  [label=" no"];
+  deb -> sbq; rpm -> sbq; arch -> sbq; gen -> sbq; nat -> sbq; man -> sbq;
+  sbq -> sign [label=" yes"];
+  sbq -> once [label=" no"];
+  sign -> once;
+  once -> ok;
+  ok -> def [label=" yes"];
+  ok -> fix [label=" no"];
+  def -> done;
+  fix -> start [label=" rebuild", style=dashed, constraint=false];
+}

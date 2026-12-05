@@ -1,0 +1,32 @@
+digraph workflow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start     [label="Start", shape=oval, style="filled", fillcolor="#ffffff"];
+  fetch     [label="1. Fetch\ntarball (cdn.kernel.org) or git clone\n(Chapter 4)"];
+  verify    [label="2. Verify sources\nsha256sums.asc (autosigner) + .tar.sign (PGP via WKD)\nor git verify-tag (Chapter 4)", fillcolor="#fdeaea", color="#a54a4a"];
+  configure [label="3. Configure\n.config from distro / defconfig / fragments (Chapters 5-6)\n+ signing: MODULE_SIG, MODULE_SIG_ALL, MODULE_SIG_FORCE,\nMODULE_SIG_KEY, SECURITY_LOCKDOWN_LSM (Chapter 15)", fillcolor="#fdeaea", color="#a54a4a"];
+  build     [label="4. Build\nmake O=build -j$(nproc), GCC or LLVM=1 (Chapter 7)\nsigning key certs/signing_key.pem generated or supplied;\nits certificate is embedded in the kernel"];
+  choice    [label="Package or install\ndirectly?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  package   [label="5a. Package\nbindeb-pkg / binrpm-pkg / pacman-pkg / tar-pkg\nmodules signed while packaging (Chapters 8, 10-14)"];
+  install   [label="5b. make modules_install\nmodules signed with the build key\n(scripts/sign-file, Chapter 9)"];
+  signimg   [label="6. Sign the kernel image for Secure Boot\nsbsign / pesign on vmlinuz, and/or build + sign a UKI\n(ukify, systemd-boot) (Chapter 15)", fillcolor="#fdeaea", color="#a54a4a"];
+  enroll    [label="7. Enroll the signing certificate (once)\nmokutil --import (shim MOK) or UEFI db\n(Chapter 15)", fillcolor="#fdeaea", color="#a54a4a"];
+  inst      [label="8. Install image + initramfs + bootloader entry\ninitramfs-tools / dracut / mkinitcpio; GRUB 2, BLS, UKI\n(Chapter 9)"];
+  bootv     [label="9. Boot verification\nfirmware -> shim -> GRUB/systemd-boot -> kernel -> modules;\nmokutil --sb-state, lockdown, dmesg (Chapters 15, 17)", fillcolor="#fdeaea", color="#a54a4a"];
+  test      [label="10. Test\nQEMU/KVM first, then hardware;\nkeep a known-good kernel (Chapter 17)"];
+  maintain  [label="11. Maintain\nfollow stable updates, rebuild, re-sign, prune old kernels\n(Chapters 2, 21)", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> fetch -> verify -> configure -> build -> choice;
+  choice -> package [label=" distribution\n package manager"];
+  choice -> install [label=" generic\n make install"];
+  package -> signimg;
+  install -> signimg;
+  signimg -> enroll [label=" first time only"];
+  signimg -> inst [style=dashed, label=" key already\n enrolled"];
+  enroll -> inst -> bootv -> test -> maintain;
+  test -> configure [style=dashed, label=" adjust config"];
+  maintain -> fetch [style=dashed, label=" next stable\n release"];
+}

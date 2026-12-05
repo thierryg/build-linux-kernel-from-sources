@@ -1,0 +1,58 @@
+digraph troubleshoot {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.6, ranksep=0.35, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  node [shape=box];
+  start [label="Kernel does not boot /\nmodule does not load", shape=oval, fillcolor="#f2f2f2", color="#888888"];
+
+  d_menu [label="Entry visible in the\nboot menu?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_menu [label="Regenerate bootloader config\nupdate-grub / grub2-mkconfig /\nkernel-install / bootctl list"];
+  d_sb   [label="Firmware or shim refuses\nthe image (Secure Boot)?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_sb   [label="Sign vmlinuz with an enrolled key\n(sbsign + MOK, Chapter 15)\nor disable Secure Boot for testing"];
+  d_out  [label="Any console output\nafter the bootloader?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_out  [label="Fix console= / earlycon,\nDTB mismatch, wrong image format\nor load address"];
+  d_vfs  [label="\"VFS: Unable to mount\nroot fs\"?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_vfs  [label="Rebuild initramfs with storage/fs\ndrivers; check root=, initrd line;\nbuilt-in (=y) for no-initramfs setups"];
+  d_pan  [label="Other \"Kernel panic -\nnot syncing\"?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_pan  [label="Read the first error above the panic;\nboot previous kernel, bisect config\n(Chapter 17)"];
+
+  d_mod  [label="Userspace up, but a\nmodule fails to load?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  d_sig  [label="dmesg: \"Loading of unsigned\nmodule is rejected\" or\n\"Key was rejected by service\"?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_sig  [label="Sign with a key the kernel trusts\n(built-in, MOK); check sig_enforce,\nlockdown; DKMS signing key enrolled?"];
+  d_ver  [label="\"version magic\" or\n\"disagrees about version\nof symbol\"?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f_ver  [label="Rebuild the module against this exact\nkernel build (same .config,\nModule.symvers, compiler)"];
+  f_sym  [label="\"Unknown symbol\": missing dependency\nor option disabled; depmod -a,\nmodprobe instead of insmod"];
+  ok     [label="System works", shape=oval, fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> d_menu;
+  d_menu -> f_menu [label=" no"];
+  d_menu -> d_sb   [label=" yes"];
+  d_sb -> f_sb     [label=" yes"];
+  d_sb -> d_out    [label=" no"];
+  d_out -> f_out   [label=" no"];
+  d_out -> d_vfs   [label=" yes"];
+  d_vfs -> f_vfs   [label=" yes"];
+  d_vfs -> d_pan   [label=" no"];
+  d_pan -> f_pan   [label=" yes"];
+  d_pan -> d_mod   [label=" no"];
+  d_mod -> ok      [label=" no"];
+  d_mod -> d_sig   [label=" yes"];
+  d_sig -> f_sig   [label=" yes"];
+  d_sig -> d_ver   [label=" no"];
+  d_ver -> f_ver   [label=" yes"];
+  d_ver -> f_sym   [label=" no"];
+
+  // vertical spine of decisions, each fix on the right of its decision
+  start [group=spine]; d_menu [group=spine]; d_sb [group=spine]; d_out [group=spine];
+  d_vfs [group=spine]; d_pan [group=spine]; d_mod [group=spine]; d_sig [group=spine]; d_ver [group=spine];
+  {rank=same; d_menu; f_menu;}
+  {rank=same; d_sb; f_sb;}
+  {rank=same; d_out; f_out;}
+  {rank=same; d_vfs; f_vfs;}
+  {rank=same; d_pan; f_pan;}
+  {rank=same; d_mod; ok;}
+  {rank=same; d_sig; f_sig;}
+  {rank=same; d_ver; f_ver;}
+  f_sym [group=spine];
+}

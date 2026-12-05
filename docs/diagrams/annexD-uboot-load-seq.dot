@@ -1,0 +1,27 @@
+// Annex D, Figure D.8: U-Boot booting a compressed arm64 Image.gz (addresses and decompression).
+digraph annexD_uboot_load_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.32, nodesep=0.9];
+  node  [width=1.4];
+  st [label="Boot media\n(mmc, usb, tftp)"]; ub [label="U-Boot\n(bootstd / booti)"]; ram [label="RAM\n(*_addr_r regions)"]; k [label="Kernel\n(arm64 Image)"];
+  {rank=same; edge [style=invis]; st -> ub -> ram -> k;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  st -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9 -> a10;
+  ub -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 -> b8 -> b9 -> b10;
+  ram -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10;
+  k -> d1 -> d2 -> d3 -> d4 -> d5 -> d6 -> d7 -> d8 -> d9 -> d10;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; a1; b1; c1; d1}  b1 -> a1 [label="bootflow scan: extlinux.conf,\nboot.scr or EFI app", style=dashed];
+  {rank=same; a2; b2; c2; d2}  a2 -> c2 [label="load Image.gz -> ${kernel_addr_r}\n(still compressed)"];
+  {rank=same; a3; b3; c3; d3}  a3 -> c3 [label="load board.dtb -> ${fdt_addr_r}"];
+  {rank=same; a4; b4; c4; d4}  a4 -> c4 [label="load initrd -> ${ramdisk_addr_r}\n(never decompressed by U-Boot)"];
+  {rank=same; a5; b5; c5; d5}  b5 -> b5 [label="booti: compressed (gzip, lz4, ...)?\nneeds kernel_comp_addr_r and\nkernel_comp_size; unknown data:\n'Bad Linux ARM64 Image magic!'"];
+  {rank=same; a6; b6; c6; d6}  b6 -> c6 [label="decompress into scratch\n${kernel_comp_addr_r}, memmove\nback to ${kernel_addr_r}"];
+  {rank=same; a7; b7; c7; d7}  b7 -> c7 [label="parse Image header (text_offset,\nimage_size); move to 2 MiB boundary"];
+  {rank=same; a8; b8; c8; d8}  b8 -> c8 [label="fixup DTB: /chosen bootargs,\nlinux,initrd-start/end, memory"];
+  {rank=same; a9; b9; c9; d9}  b9 -> d9 [label="'Starting kernel ...'\nx0 = DTB address"];
+  {rank=same; a10; b10; c10; d10}  d10 -> d10 [label="unpack initramfs\n(CONFIG_RD_*)"];
+}

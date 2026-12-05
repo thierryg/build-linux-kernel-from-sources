@@ -1,0 +1,64 @@
+// Flowchart: order of the kernel-secureboot-check.sh checks and the
+// remediation branches (Chapter 15, Section 15.9)
+digraph sb_readiness {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  node [shape=oval, style="filled"];
+  start   [label="kernel-secureboot-check.sh\n(tools section first)", fillcolor="#ffffff"];
+  ready   [label="READY\n(or READY WITH WARNINGS)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  notready[label="NOT READY", fillcolor="#fde8e8", color="#b54a4a"];
+
+  node [shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  uefi    [label="UEFI boot?"];
+  sb      [label="Secure Boot\nenabled?"];
+  shim    [label="shim present?\n(ESP / boot entry)"];
+  key     [label="key / cert OK?\n(match, DER, PEM,\nmode 0600, dates)"];
+  mok     [label="cert enrolled\nin MOK?"];
+  img     [label="image signed and\nverified by MOK/db?"];
+  mods    [label="modules signed\nby a trusted key?"];
+
+  node [shape=box, style="rounded,filled", fillcolor="#fdeaea", color="#a54a4a"];
+  f_uefi  [label="disable CSM/Legacy,\nreinstall the boot loader\nfor UEFI"];
+  f_sb    [label="WARN: nothing enforced yet;\nenable Secure Boot in the\nfirmware setup as the last step"];
+  f_shim  [label="own the keys instead:\nsbctl create-keys,\nenroll-keys --microsoft"];
+  f_key   [label="fix: kernel-sign.sh genkey,\nopenssl x509 -outform DER,\ncat key crt > pem, chmod 600"];
+  f_mok   [label="fix (root): mokutil --import\nCERT.der, reboot, confirm\nin MokManager"];
+  f_img   [label="fix: kernel-sign.sh image\n--key K --cert C IMAGE"];
+  f_mods  [label="fix: MODULE_SIG_KEY + modules_install,\nor kernel-sign.sh modules"];
+
+  // keep the decision spine in one straight column, fixes on the right
+  start, uefi, sb, shim, key, mok, img, mods, ready [group=spine];
+  { rank=same; uefi; f_uefi; }
+  { rank=same; sb; f_sb; }
+  { rank=same; shim; f_shim; }
+  { rank=same; key; f_key; }
+  { rank=same; mok; f_mok; }
+  { rank=same; img; f_img; }
+  { rank=same; mods; f_mods; }
+
+  start -> uefi;
+  uefi -> sb      [label=" yes"];
+  uefi -> f_uefi  [label=" no (FAIL)"];
+  f_uefi -> notready;
+  sb -> shim      [label=" yes"];
+  sb -> f_sb      [label=" no"];
+  f_sb -> shim    [style=dashed];
+  shim -> key     [label=" yes"];
+  shim -> f_shim  [label=" no"];
+  f_shim -> key   [style=dashed];
+  key -> mok      [label=" yes"];
+  key -> f_key    [label=" no"];
+  f_key -> key    [style=dashed, label=" re-check"];
+  mok -> img      [label=" yes"];
+  mok -> f_mok    [label=" no / pending"];
+  f_mok -> mok    [style=dashed, label=" after reboot"];
+  img -> mods     [label=" yes"];
+  img -> f_img    [label=" no"];
+  f_img -> img    [style=dashed, label=" re-check"];
+  mods -> ready   [label=" yes"];
+  mods -> f_mods  [label=" no"];
+  f_mods -> mods  [style=dashed, label=" re-check"];
+}

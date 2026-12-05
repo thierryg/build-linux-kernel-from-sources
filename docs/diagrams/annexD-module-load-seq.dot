@@ -1,0 +1,31 @@
+// Annex D, Figure D.2: loading a compressed, signed module.
+digraph annexD_module_load_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.32, nodesep=0.9];
+  node  [width=1.5];
+  // participants (headers)
+  user [label="modprobe foo"]; kmod [label="libkmod"]; fs [label="/lib/modules/<rel>\n(modules.dep, foo.ko.zst)"]; ksys [label="Kernel\nfinit_module /\ninit_module"]; kdec [label="Kernel module loader\n(decompress, sig check)"];
+  {rank=same; edge [style=invis]; user -> kmod -> fs -> ksys -> kdec;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  user -> u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7 -> u8 -> u9 -> u10 -> u11;
+  kmod -> k1 -> k2 -> k3 -> k4 -> k5 -> k6 -> k7 -> k8 -> k9 -> k10 -> k11;
+  fs -> f1 -> f2 -> f3 -> f4 -> f5 -> f6 -> f7 -> f8 -> f9 -> f10 -> f11;
+  ksys -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9 -> s10 -> s11;
+  kdec -> d1 -> d2 -> d3 -> d4 -> d5 -> d6 -> d7 -> d8 -> d9 -> d10 -> d11;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; u1; k1; f1; s1; d1}  u1 -> k1 [label="resolve alias, dependencies"];
+  {rank=same; u2; k2; f2; s2; d2}  k2 -> f2 [label="read modules.dep.bin:\nkernel/.../foo.ko.zst"];
+  {rank=same; u3; k3; f3; s3; d3}  k3 -> f3 [label="open foo.ko.zst,\ndetect magic (gz/xz/zst)"];
+  {rank=same; u4; k4; f4; s4; d4}  k4 -> k4 [label="kmod >= 30: read\n/sys/module/compression"];
+  {rank=same; u5; k5; f5; s5; d5}  k5 -> s5 [label="A: same algorithm: finit_module(fd,\nMODULE_INIT_COMPRESSED_FILE)"];
+  {rank=same; u6; k6; f6; s6; d6}  s6 -> d6 [label="kernel_read_file()\nmodule_decompress()"];
+  {rank=same; u7; k7; f7; s7; d7}  k7 -> s7 [label="B: otherwise: decompress in user space\n(libzstd/liblzma/zlib), init_module(buf)", style=dashed];
+  {rank=same; u8; k8; f8; s8; d8}  s8 -> d8 [label="uncompressed ELF\nimage in memory"];
+  {rank=same; u9; k9; f9; s9; d9}  d9 -> d9 [label="module_sig_check():\nPKCS#7 over\nuncompressed .ko"];
+  {rank=same; u10; k10; f10; s10; d10}  d10 -> k10 [label="0, or -EKEYREJECTED / -ENOEXEC / -EBADMSG", style=dashed];
+  {rank=same; u11; k11; f11; s11; d11}  k11 -> u11 [label="exit status, error text", style=dashed];
+}

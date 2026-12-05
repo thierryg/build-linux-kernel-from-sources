@@ -1,0 +1,37 @@
+digraph kbuild_pipeline {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  cfg [label=".config", fillcolor="#fff4d6", color="#b08a2e"];
+  sync [label="syncconfig\nauto.conf · autoconf.h · kernel.release"];
+  prep [label="prepare / archprepare\ngenerated headers (asm-offsets.h, bounds.h,\nsyscall tables, utsrelease.h, version.h)"];
+  host [label="host tools (HOSTCC)\nfixdep · modpost · kallsyms · sorttable ·\nobjtool · relocs · asn1_compiler ..."];
+
+  subgraph cluster_descend {
+    label="Recursive descent: scripts/Makefile.build per directory"; style="rounded,dashed"; color="#9db3d6"; fontsize=10;
+    mk [label="dir/Makefile (Kbuild)\nobj-y += foo.o   obj-m += bar.o\nobj-$(CONFIG_X) += ..."];
+    cc [label="CC / AS / RUSTC\nfoo.c -> foo.o\n+ .foo.o.cmd (fixdep: header & CONFIG deps)"];
+    ar [label="AR  dir/built-in.a\n(thin archive of obj-y)"];
+    ko [label="obj-m objects\n+ modules.order"];
+  }
+
+  vma [label="vmlinux.a  ->  LD vmlinux.o"];
+  modpost [label="MODPOST\nchecks exported/unresolved symbols\nwrites Module.symvers, *.mod.c", fillcolor="#dbe6f7"];
+  kos [label="LD [M]  *.ko\n(module + .mod.o + .module-common.o)"];
+  link [label="scripts/link-vmlinux.sh\nkallsyms passes (.tmp_vmlinux1/2),\noptional BTF (pahole), SORTTAB"];
+  unstr [label="vmlinux.unstripped  +  System.map"];
+  vml [label="vmlinux\n(.modinfo and relocations stripped)", fillcolor="#fff4d6", color="#b08a2e"];
+  boot [label="arch boot wrapper\nobjcopy -> compress (gzip/zstd/xz ...) ->\nbzImage | Image.gz | zImage | vmlinuz.efi", fillcolor="#fff4d6", color="#b08a2e"];
+  extra [label="modules.builtin, modules.builtin.modinfo"];
+
+  cfg -> sync -> prep; sync -> host;
+  prep -> mk; host -> mk;
+  mk -> cc -> ar; cc -> ko;
+  ar -> vma -> modpost; ko -> modpost;
+  modpost -> kos;
+  modpost -> link;
+  link -> unstr -> vml -> boot;
+  unstr -> extra;
+}

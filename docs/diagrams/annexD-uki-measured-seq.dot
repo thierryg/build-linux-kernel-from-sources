@@ -1,0 +1,29 @@
+// Annex D, Figure D.7: systemd-boot loading a signed UKI, with measured boot.
+digraph annexD_uki_measured_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.32, nodesep=0.9];
+  node  [width=1.4];
+  fw [label="UEFI firmware\n(db/dbx, TPM 2.0)"]; sdb [label="systemd-boot\n(loader.conf)"]; stub [label="systemd-stub\n(UKI .efi)"]; tpm [label="TPM PCRs"]; k [label="Linux kernel\n+ initrd (systemd)"];
+  {rank=same; edge [style=invis]; fw -> sdb -> stub -> tpm -> k;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  fw -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9 -> a10 -> a11;
+  sdb -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 -> b8 -> b9 -> b10 -> b11;
+  stub -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10 -> c11;
+  tpm -> d1 -> d2 -> d3 -> d4 -> d5 -> d6 -> d7 -> d8 -> d9 -> d10 -> d11;
+  k -> e1 -> e2 -> e3 -> e4 -> e5 -> e6 -> e7 -> e8 -> e9 -> e10 -> e11;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; a1; b1; c1; d1; e1}  a1 -> b1 [label="[V] verify systemd-bootx64.efi\n(db or via shim); PCR 4 += hash", color="#a54a4a", fontcolor="#a54a4a"];
+  {rank=same; a2; b2; c2; d2; e2}  b2 -> b2 [label="scan $BOOT/EFI/Linux/*.efi:\nread .osrel/.uname, build menu"];
+  {rank=same; a3; b3; c3; d3; e3}  b3 -> a3 [label="LoadImage(UKI)", style=dashed];
+  {rank=same; a4; b4; c4; d4; e4}  a4 -> c4 [label="[V] verify one signature over the\nwhole PE: stub + all sections; PCR 4", color="#a54a4a", fontcolor="#a54a4a"];
+  {rank=same; a5; b5; c5; d5; e5}  c5 -> d5 [label="measure .linux .osrel .cmdline .initrd\n.uname .sbat ... -> PCR 11"];
+  {rank=same; a6; b6; c6; d6; e6}  c6 -> c6 [label="Secure Boot on: ignore loader\ncmdline, use .cmdline"];
+  {rank=same; a7; b7; c7; d7; e7}  c7 -> c7 [label="add credentials / sysexts\n(PCR 12 / 13), expose .pcrsig"];
+  {rank=same; a8; b8; c8; d8; e8}  c8 -> e8 [label="start .linux (EFI stub; bzImage is\nself-decompressing), initrd via LoadFile2"];
+  {rank=same; a9; b9; c9; d9; e9}  e9 -> d9 [label="EFI stub: initrd and\nload options -> PCR 9", style=dashed];
+  {rank=same; a10; b10; c10; d10; e10}  e10 -> d10 [label="systemd-pcrphase: boot phases -> PCR 11", style=dashed];
+  {rank=same; a11; b11; c11; d11; e11}  e11 -> d11 [label="systemd-cryptsetup: TPM2 unseal LUKS key\nwith signed PCR 11 policy (.pcrsig/.pcrpkey)"];
+}

@@ -1,0 +1,31 @@
+digraph ci_pipeline {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start   [label="Trigger\npush, merge request, nightly", shape=oval, fillcolor="#f2f2f2", color="#888888"];
+  image   [label="Hermetic environment\npinned container image (debian:stable + toolchains)"];
+  fetch   [label="Fetch and verify sources\nscripts/kernel-fetch.sh (sha256 + GPG)"];
+  build   [label="Configure + build (matrix: x86_64/arm64 x gcc/LLVM)\nscripts/kernel-build.sh --reproducible --ccache\nunsigned modules, no private key in the job"];
+  cache   [label="ccache restore/save\n(keyed on toolchain + config)", fillcolor="#fff6e0", color="#b5852b"];
+  boot    [label="Smoke test\nscripts/kernel-qemu-test.sh --kernel ..."];
+  pass    [label="Build and boot\ntests pass?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  release [label="Release candidate?\n(protected branch / tag)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  approve [label="Signing gate\nmanual approval, protected environment", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sign    [label="Dedicated signing stage\nkey in HSM / secret store (never in repo)\nsign-file for .ko, sbsign for the EFI image,\nmkimage -k for FIT", fillcolor="#e9e4f5", color="#6a55a5"];
+  verify  [label="Verify signatures\nsbverify, modinfo -F sig_id, fit_check_sign;\nre-run boot test on signed artifacts"];
+  arts    [label="Archive artifacts\n.config, System.map, vmlinux (debug info),\nimages, modules, logs, SBOM, checksums"];
+  report  [label="Publish / report\nCI status, KernelCI/KCIDB", shape=oval, fillcolor="#e6f4e6", color="#4a8a4a"];
+  triage  [label="Triage\ndiffoscope, bisect, fix", shape=oval, fillcolor="#fdeaea", color="#b55252"];
+
+  start -> image -> fetch -> build -> boot -> pass;
+  cache -> build [dir=both, style=dashed];
+  pass -> triage  [label=" no"];
+  pass -> release [label=" yes"];
+  release -> arts [label=" no (test build)"];
+  release -> approve [label=" yes"];
+  approve -> sign [label=" approved"];
+  approve -> triage [label=" rejected", style=dashed];
+  sign -> verify -> arts -> report;
+}

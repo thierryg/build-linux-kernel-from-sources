@@ -1,0 +1,36 @@
+// Annex D, Figure D.3: choosing a module compression.
+digraph annexD_module_compress_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="Start: CONFIG_MODULES=y", shape=oval, style="filled", fillcolor="#ffffff"];
+  q1 [label="Is /lib/modules size\nor package size\na concern?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  none [label="MODULE_COMPRESS=n\nplain .ko: fastest load, simplest\ndebugging, any kmod/busybox", fillcolor="#e6f4e6", color="#4a8a4a"];
+  q2 [label="Which compressors does\nthe target kmod support?\n(kmod --version)", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q3 [label="Booting with BusyBox\nor another non-kmod\nmodule loader?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q4 [label="Smallest size more\nimportant than\nload time?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  zstd [label="MODULE_COMPRESS_ZSTD\n.ko.zst: good ratio,\nfastest decompression", fillcolor="#e6f4e6", color="#4a8a4a"];
+  xz [label="MODULE_COMPRESS_XZ\n.ko.xz: smallest files,\nslowest decompression", fillcolor="#e6f4e6", color="#4a8a4a"];
+  gz [label="MODULE_COMPRESS_GZIP\n.ko.gz: most widely\nsupported", fillcolor="#e6f4e6", color="#4a8a4a"];
+  q5 [label="LoadPin / IMA policy that\nrequires the kernel to read\nthe module file itself?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  dec [label="also MODULE_DECOMPRESS=y\n(kmod >= 30 uses finit_module\nwith MODULE_INIT_COMPRESSED_FILE)"];
+  ok [label="Build, sign, modules_install;\nverify: modinfo, modprobe -v", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  start -> q1;
+  q1 -> none [label=" no (small embedded\n set, initramfs only)"];
+  q1 -> q2 [label=" yes"];
+  q2 -> q3 [label=" +ZSTD +XZ\n (+ZLIB)"];
+  q2 -> gz [label=" only ZLIB"];
+  q2 -> none [label=" none\n (-ZSTD -XZ -ZLIB)", style=dashed];
+  q3 -> gz [label=" yes: check its\n decompressors"];
+  q3 -> q4 [label=" no"];
+  q4 -> xz [label=" yes (slow flash,\n tiny /lib/modules)"];
+  q4 -> zstd [label=" no (general purpose)"];
+  zstd -> q5; xz -> q5; gz -> q5;
+  q5 -> dec [label=" yes"];
+  q5 -> ok [label=" no"];
+  dec -> ok;
+  none -> ok;
+}

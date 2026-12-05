@@ -1,0 +1,29 @@
+// Hardened kernel build, deploy and maintain workflow (Chapter 21)
+digraph hardening_workflow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start    [label="Start: verified stable or LTS sources\n(Chapter 4)", shape=oval, style="filled", fillcolor="#ffffff"];
+  base     [label="1. Baseline configuration\ndistribution config (-c running) or defconfig;\npick the profile (Figure 21.4)"];
+  frag     [label="2. Merge fragments\nmake hardening.config + configs/fragments/hardening.config\n+ signing.config; olddefconfig"];
+  check    [label="3. Audit the .config\nkernel-harden-check.sh -c .config\nkernel-hardening-checker -c .config"];
+  fails    [label="Unexpected FAIL?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  build    [label="4. Build and package\nkernel-build.sh ... -p deb|rpm (Chapter 7)"];
+  sign     [label="5. Sign image and modules\nMOK / db keys, UKI (Chapter 15)", fillcolor="#fdeaea", color="#a54a4a"];
+  deploy   [label="6. Deploy with boot parameters and sysctls\n/etc/kernel/cmdline or GRUB_CMDLINE_LINUX;\n/etc/sysctl.d/90-kernel-hardening.conf (Sections 21.7-21.8)"];
+  test     [label="7. Test: boot in QEMU, LKDTM triggers,\nworkload and performance check (Sections 21.10-21.11)"];
+  ok       [label="Mitigations fire and\nworkload OK?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  prod     [label="8. Roll out (canary first, keep a fallback kernel)\n--cmdline --sysctl audit on the target", fillcolor="#e6f4e6", color="#4a8a4a"];
+  maint    [label="9. Keep updated: stable releases, CVE review,\nlivepatch for urgent fixes (Section 21.15)", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> base -> frag -> check -> fails;
+  fails -> frag  [label=" yes: fix fragment\n or accept (document)"];
+  fails -> build [label=" no"];
+  build -> sign -> deploy -> test -> ok;
+  ok -> prod [label=" yes"];
+  ok -> base [label=" no: relax option\n (profile table)", style=dashed];
+  prod -> maint;
+  maint -> base [label=" next stable\n release", style=dashed];
+}

@@ -1,0 +1,32 @@
+// Annex D, Figure D.4: how arch/x86/boot/bzImage is built (linux-7.3.7).
+digraph annexD_bzimage_pipeline {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  vml   [label="vmlinux.unstripped / vmlinux\n(ELF, linked kernel)", shape=oval, style="filled", fillcolor="#ffffff"];
+  bin   [label="compressed/vmlinux.bin\nobjcopy -R .comment -S"];
+  rel   [label="compressed/vmlinux.relocs\narch/x86/tools/relocs\n(CONFIG_X86_NEED_RELOCS)"];
+  comp  [label="compressed/vmlinux.bin.{gz,bz2,lzma,xz,lzo,lz4,zst}\ngzip -n -9 | xz_wrap.sh | zstd -22 --ultra | lz4 -l -9 ...\n(+ appended le32 size, size_append)", fillcolor="#fdeaea", color="#a54a4a"];
+  piggy [label="compressed/piggy.S\nmkpiggy: .incbin payload,\nz_input_len, z_output_len"];
+  objs  [label="head_64.S, misc.c (extract_kernel),\nkaslr.c, ident_map_64.c, sev.c, ...\n+ drivers/firmware/efi/libstub/lib.a (EFI_STUB)"];
+  cvml  [label="compressed/vmlinux\n(decompressor ELF + payload)"];
+  zoff  [label="zoffset.h\n(ZO_input_data, ZO_z_output_len,\nZO__end, efi entry points ...)"];
+  vbin  [label="arch/x86/boot/vmlinux.bin\nobjcopy -O binary"];
+  setup [label="setup.bin (real-mode setup)\nheader.S: boot protocol header,\nPE/COFF header and .sbat (EFI_STUB)"];
+  bz    [label="arch/x86/boot/bzImage\nsetup.bin padded to 4 KiB + vmlinux.bin", fillcolor="#e6f4e6", color="#4a8a4a"];
+  sign  [label="optional: sbsign / pesign\n(signs the whole PE file)", fillcolor="#fdeaea", color="#a54a4a"];
+
+  vml -> bin [label=" vmlinux"];
+  vml -> rel [label=" vmlinux.unstripped"];
+  bin -> comp;
+  rel -> comp [label=" concatenated"];
+  comp -> piggy -> cvml;
+  objs -> cvml;
+  cvml -> vbin;
+  cvml -> zoff -> setup;
+  setup -> bz;
+  vbin -> bz;
+  bz -> sign [style=dashed];
+}

@@ -1,0 +1,34 @@
+// Choosing a hardening level by system role (Chapter 21)
+digraph level_decision {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="New kernel profile", shape=oval, style="filled", fillcolor="#ffffff"];
+  node [shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  fixed  [label="Fixed function\n(appliance, embedded,\nimmutable image)?"];
+  guest  [label="VM guest on a\nhypervisor you\ndo not control?"];
+  untr   [label="Runs untrusted code\n(multi-tenant, CI runners,\nshell users, containers)?"];
+  desk   [label="Interactive desktop\n(GPU, Wine, Steam,\nbrowsers, Flatpak)?"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5"];
+  emb   [label="Embedded / appliance: strict\nno modules (or MODULE_SIG_FORCE), no kexec,\nno debugfs, dm-verity + IPE root,\nlockdown=confidentiality, oops=panic, tinyconfig base", fillcolor="#fdeaea", color="#a54a4a"];
+  vm    [label="VM guest: baseline + drop bare-metal drivers;\nmitigations=auto, IOMMU strict if vIOMMU,\nlockdown=integrity with signed modules;\nconfidential VMs: also measured boot"];
+  srvs  [label="Server, untrusted tenants: strict\nbaseline + user.max_user_namespaces=0 or LSM\nuserns policy, io_uring_disabled=2, ptrace_scope=2,\nmitigations=auto,nosmt, MODULE_SIG_FORCE"];
+  dsk   [label="Desktop: baseline\nkeep IA32 (ia32_emulation=1 if needed),\nMODIFY_LDT, userns (browser sandboxes),\nhibernation only without lockdown"];
+  srv   [label="Server, trusted users: baseline\n+ lockdown=integrity, signed modules,\nkexec_load_disabled after kdump setup"];
+
+  { rank=same; fixed; emb; }
+  { rank=same; guest; vm; }
+  { rank=same; untr; srvs; }
+  { rank=same; desk; dsk; }
+  start -> fixed;
+  fixed -> emb  [label=" yes"];
+  fixed -> guest [label=" no"];
+  guest -> vm   [label=" yes"];
+  guest -> untr [label=" no"];
+  untr -> srvs  [label=" yes"];
+  untr -> desk  [label=" no"];
+  desk -> dsk   [label=" yes"];
+  desk -> srv   [label=" no"];
+}

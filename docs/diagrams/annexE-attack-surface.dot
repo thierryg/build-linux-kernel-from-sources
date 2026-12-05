@@ -1,0 +1,107 @@
+// Annex E, Figure E.4: attack surface along the boot chain, with the mitigation at each stage.
+digraph annexE_attack_surface {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  newrank=true;
+  hT [label="Threat", shape=plaintext, style="", fontsize=11];
+  hS [label="Boot stage", shape=plaintext, style="", fontsize=11];
+  hM [label="Mitigation", shape=plaintext, style="", fontsize=11];
+  {rank=same; hT; hS; hM;}
+  hT -> hS -> hM [style=invis];
+  fw [label="1. Platform firmware
+(UEFI / SoC ROM + SPL)", width=2.6];
+  fw_t [label="Setup changed, Secure Boot off,
+boot from USB/PXE, evil-maid flash,
+unsigned option ROMs", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  fw_m [label="Firmware password, boot order lock,
+Secure Boot / SoC fuses,
+firmware updates, PCR 0-7 measured", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; fw_t; fw; fw_m;}
+  fw_t -> fw [color="#a54a4a", arrowhead=normal];
+  fw -> fw_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  hS -> fw [style=invis, weight=10];
+  hT -> fw_t [style=invis];
+  hM -> fw_m [style=invis];
+  ldr [label="2. Boot loader
+(shim, GRUB, systemd-boot, U-Boot)", width=2.6];
+  ldr_t [label="Revoked or vulnerable loader,
+GRUB shell / U-Boot console,
+writable U-Boot environment", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  ldr_m [label="SBAT + dbx updates, GRUB superusers,
+editor no, BOOTDELAY=-2 / AUTOBOOT_KEYED,
+ENV_IS_NOWHERE or ENV_WRITEABLE_LIST", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; ldr_t; ldr; ldr_m;}
+  ldr_t -> ldr [color="#a54a4a", arrowhead=normal];
+  ldr -> ldr_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  fw -> ldr [weight=10, penwidth=1.6];
+  fw_t -> ldr_t [style=invis];
+  fw_m -> ldr_m [style=invis];
+  cfg [label="3. Loader configuration
+(grub.cfg, BLS entries, extlinux.conf,
+bootargs)", width=2.6];
+  cfg_t [label="Edited cmdline: init=, rdinit=,
+rd.break, systemd.debug-shell,
+lockdown=none, module.sig_enforce=0", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  cfg_m [label="UKI .cmdline (signed), CMDLINE_FORCE /
+CMDLINE_OVERRIDE, embedded bootconfig,
+signed FIT configuration", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; cfg_t; cfg; cfg_m;}
+  cfg_t -> cfg [color="#a54a4a", arrowhead=normal];
+  cfg -> cfg_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  ldr -> cfg [weight=10, penwidth=1.6];
+  ldr_t -> cfg_t [style=invis];
+  ldr_m -> cfg_m [style=invis];
+  img [label="4. Kernel image", width=2.6];
+  img_t [label="Unsigned or downgraded kernel,
+kernel replaced on /boot or ESP", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  img_m [label="sbsign / ukify / FIT signature,
+SBAT generation, keep keys offline
+(Chapter 15)", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; img_t; img; img_m;}
+  img_t -> img [color="#a54a4a", arrowhead=normal];
+  img -> img_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  cfg -> img [weight=10, penwidth=1.6];
+  cfg_t -> img_t [style=invis];
+  cfg_m -> img_m [style=invis];
+  ird [label="5. Initramfs (+ bootconfig)", width=2.6];
+  ird_t [label="Modified /init or hooks in an
+unsigned separate initrd; bootconfig
+appended to the initrd", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  ird_m [label="Initrd inside UKI or FIT, built-in
+initramfs, BOOT_CONFIG_EMBED,
+PCR 9 / PCR 11 bound secrets", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; ird_t; ird; ird_m;}
+  ird_t -> ird [color="#a54a4a", arrowhead=normal];
+  ird -> ird_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  img -> ird [weight=10, penwidth=1.6];
+  img_t -> ird_t [style=invis];
+  img_m -> ird_m [style=invis];
+  krn [label="6. Running kernel", width=2.6];
+  krn_t [label="Unsigned modules, kexec of an
+unsigned kernel, /dev/mem, DMA from
+Thunderbolt / PCIe devices, SysRq", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  krn_m [label="lockdown=integrity, module.sig_enforce,
+KEXEC_SIG(_FORCE), IOMMU strict,
+efi=disable_early_pci_dma, Thunderbolt
+security level, SysRq mask (Chapter 21)", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; krn_t; krn; krn_m;}
+  krn_t -> krn [color="#a54a4a", arrowhead=normal];
+  krn -> krn_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  ird -> krn [weight=10, penwidth=1.6];
+  ird_t -> krn_t [style=invis];
+  ird_m -> krn_m [style=invis];
+  root [label="7. Root file system and data", width=2.6];
+  root_t [label="Offline modification of /usr or /etc,
+disk theft", fillcolor="#fdeaea", color="#a54a4a", width=2.6];
+  root_m [label="dm-verity (signed root hash),
+LUKS2 with TPM2 PCR policy,
+IMA/EVM (Section 15.8)", fillcolor="#e6f4e6", color="#4a8a4a", width=2.8];
+  {rank=same; root_t; root; root_m;}
+  root_t -> root [color="#a54a4a", arrowhead=normal];
+  root -> root_m [dir=back, color="#4a8a4a", arrowtail=tee];
+  krn -> root [weight=10, penwidth=1.6];
+  krn_t -> root_t [style=invis];
+  krn_m -> root_m [style=invis];
+}

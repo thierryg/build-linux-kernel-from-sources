@@ -1,0 +1,27 @@
+digraph boot_chain {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  fw   [label="Platform firmware\nUEFI (or legacy BIOS / U-Boot)\nreads NVRAM Boot#### / BootNext"];
+  shim [label="shim (Secure Boot only)\nverifies with vendor key or MOK", fillcolor="#f7f1e3"];
+
+  subgraph cluster_bl {
+    label="Boot loader (choose one)"; fontname="DejaVu Sans"; fontsize=10; color="#9fb3d1"; style="rounded,dashed";
+    grub  [label="GRUB 2\ngrub.cfg (update-grub /\ngrub2-mkconfig) or BLS entries"];
+    sdb   [label="systemd-boot\n$BOOT/loader/entries/*.conf\n+ $BOOT/EFI/Linux/*.efi (UKI)"];
+    other [label="rEFInd / Limine /\nEFI stub (no boot loader)"];
+  }
+
+  pair [label="Kernel image + initramfs\nvmlinuz-<release> + initrd/initramfs-<release>\nor one Unified Kernel Image (.efi)", fillcolor="#e6f2e6"];
+  kern [label="Kernel early init\ndecompress, parse command line,\nunpack initramfs into rootfs (tmpfs)"];
+  init [label="initramfs /init\n(systemd, dracut, busybox, mkinitcpio hooks)\nloads storage/crypto modules, mounts real root"];
+  root [label="switch_root to real root\n/sbin/init (systemd, OpenRC, runit, sysvinit)\nloads remaining modules from /lib/modules/<release>"];
+
+  fw -> shim [label=" Secure Boot on"];
+  fw -> grub; fw -> sdb; fw -> other;
+  shim -> grub; shim -> sdb;
+  grub -> pair; sdb -> pair; other -> pair;
+  pair -> kern -> init -> root;
+}

@@ -1,0 +1,37 @@
+// Annex F: how a module's symbols are produced at build time and resolved at load time (7.3.7).
+digraph module_symbols_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.40, nodesep=0.6];
+  node  [width=1.25];
+  // participants
+  mp  [label="modpost\n(build host)"];
+  ko  [label="foo.ko"];
+  kmod [label="modprobe /\ninsmod"];
+  ldr [label="module loader\n(kernel/module/)"];
+  exp [label="export tables\n(vmlinux + loaded\nmodules)", fillcolor="#fdeaea", color="#a54a4a"];
+  kas [label="module kallsyms\n(/proc/kallsyms)", fillcolor="#fdeaea", color="#a54a4a"];
+  {rank=same; edge [style=invis]; mp -> ko -> kmod -> ldr -> exp -> kas;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  mp  -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9 -> a10;
+  ko  -> o1 -> o2 -> o3 -> o4 -> o5 -> o6 -> o7 -> o8 -> o9 -> o10;
+  kmod -> q1 -> q2 -> q3 -> q4 -> q5 -> q6 -> q7 -> q8 -> q9 -> q10;
+  ldr -> l1 -> l2 -> l3 -> l4 -> l5 -> l6 -> l7 -> l8 -> l9 -> l10;
+  exp -> e1 -> e2 -> e3 -> e4 -> e5 -> e6 -> e7 -> e8 -> e9 -> e10;
+  kas -> k1 -> k2 -> k3 -> k4 -> k5 -> k6 -> k7 -> k8 -> k9 -> k10;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; a1; o1; q1; l1; e1; k1}  a1 -> o1 [xlabel="1. check U symbols: undefined!, GPL-only, namespace"];
+  {rank=same; a2; o2; q2; l2; e2; k2}  a2 -> o2 [xlabel="2. foo.mod.c: __versions CRCs, depends=, own __ksymtab"];
+  {rank=same; a3; o3; q3; l3; e3; k3}  o3 -> q3 [xlabel="depmod: depends= -> modules.dep", style=dashed];
+  {rank=same; a4; o4; q4; l4; e4; k4}  q4 -> l4 [xlabel="3. finit_module(fd of foo.ko)"];
+  {rank=same; a5; o5; q5; l5; e5; k5}  l5 -> e5 [xlabel="4. look up each U symbol (bsearch __ksymtab)"];
+  {rank=same; a6; o6; q6; l6; e6; k6}  e6 -> l6 [xlabel="5. flags (GPL), namespace, CRC", style=dashed];
+  {rank=same; a7; o7; q7; l7; e7; k7}  l7 -> q7 [xlabel="6. on failure: Unknown symbol / disagrees about version", color="#a54a4a", fontcolor="#a54a4a"];
+  {rank=same; a8; o8; q8; l8; e8; k8}  l8 -> e8 [xlabel="7. publish foo's own exports"];
+  {rank=same; a9; o9; q9; l9; e9; k9}  l9 -> k9 [xlabel="8. full .symtab while init runs"];
+  {rank=same; a10; o10; q10; l10; e10; k10}  l10 -> k10 [xlabel="9. then core symbols only (+data with KALLSYMS_ALL)"];
+}

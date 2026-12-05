@@ -1,0 +1,41 @@
+// Annex F: sequence of scripts/link-vmlinux.sh in Linux 7.3.7 (KALLSYMS=y, optional BTF).
+digraph link_vmlinux_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.40, nodesep=0.55];
+  node  [width=1.2];
+  // participants
+  mk  [label="make\n(Makefile.vmlinux)"];
+  mp  [label="modpost"];
+  ld  [label="ld / objcopy"];
+  ks  [label="nm + mksysmap\n+ scripts/kallsyms"];
+  bt  [label="pahole,\nresolve_btfids\n(BTF only)", fillcolor="#f7f1e3"];
+  st  [label="scripts/\nsorttable"];
+  {rank=same; edge [style=invis]; mk -> mp -> ld -> ks -> bt -> st;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  mk -> m1 -> m2 -> m3 -> m4 -> m5 -> m6 -> m7 -> m8 -> m9 -> m10 -> m11 -> m12 -> m13 -> m14;
+  mp -> p1 -> p2 -> p3 -> p4 -> p5 -> p6 -> p7 -> p8 -> p9 -> p10 -> p11 -> p12 -> p13 -> p14;
+  ld -> l1 -> l2 -> l3 -> l4 -> l5 -> l6 -> l7 -> l8 -> l9 -> l10 -> l11 -> l12 -> l13 -> l14;
+  ks -> k1 -> k2 -> k3 -> k4 -> k5 -> k6 -> k7 -> k8 -> k9 -> k10 -> k11 -> k12 -> k13 -> k14;
+  bt -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 -> b8 -> b9 -> b10 -> b11 -> b12 -> b13 -> b14;
+  st -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9 -> s10 -> s11 -> s12 -> s13 -> s14;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; m1; p1; l1; k1; b1; s1}  m1 -> l1 [xlabel="1. LD vmlinux.o (from vmlinux.a; objtool)"];
+  {rank=same; m2; p2; l2; k2; b2; s2}  m2 -> p2 [xlabel="2. MODPOST vmlinux.o"];
+  {rank=same; m3; p3; l3; k3; b3; s3}  p3 -> m3 [xlabel="3. Module.symvers + .vmlinux.export.c", style=dashed];
+  {rank=same; m4; p4; l4; k4; b4; s4}  m4 -> k4 [xlabel="4. KSYMS .tmp_vmlinux0 (empty table)"];
+  {rank=same; m5; p5; l5; k5; b5; s5}  m5 -> l5 [xlabel="5. LD .tmp_vmlinux1"];
+  {rank=same; m6; p6; l6; k6; b6; s6}  m6 -> b6 [xlabel="6. BTF .tmp_vmlinux1 (pahole -J)"];
+  {rank=same; m7; p7; l7; k7; b7; s7}  m7 -> k7 [xlabel="7. NM + KSYMS .tmp_vmlinux1 (right size)"];
+  {rank=same; m8; p8; l8; k8; b8; s8}  m8 -> l8 [xlabel="8. LD .tmp_vmlinux2"];
+  {rank=same; m9; p9; l9; k9; b9; s9}  m9 -> k9 [xlabel="9. NM + KSYMS .tmp_vmlinux2 (final addresses)"];
+  {rank=same; m10; p10; l10; k10; b10; s10}  m10 -> l10 [xlabel="10. only if size/symbols changed: .tmp_vmlinux3", style=dotted];
+  {rank=same; m11; p11; l11; k11; b11; s11}  m11 -> l11 [xlabel="11. LD vmlinux.unstripped (with DWARF)"];
+  {rank=same; m12; p12; l12; k12; b12; s12}  m12 -> b12 [xlabel="12. BTFIDS: patch .BTF_ids"];
+  {rank=same; m13; p13; l13; k13; b13; s13}  m13 -> k13 [xlabel="13. NM System.map; must equal last .syms"];
+  {rank=same; m14; p14; l14; k14; b14; s14}  m14 -> s14 [xlabel="14. SORTTAB (__ex_table, ORC, mcount)"];
+}

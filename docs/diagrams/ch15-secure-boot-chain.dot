@@ -1,0 +1,25 @@
+digraph secure_boot_chain {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  fw    [label="UEFI firmware\nPK -> KEK -> db / dbx\n(SBAT revocations)"];
+  shim  [label="shim (shimx64.efi)\nsigned by Microsoft UEFI CA\nembeds distro CA cert"];
+  mok   [label="MOK list (MokList)\nenrolled via mokutil + MokManager", fillcolor="#fff6e0", color="#b5852b"];
+  grub  [label="GRUB / systemd-boot\nsigned by distro key"];
+  ukiK  [label="Kernel image (PE/COFF bzImage or UKI)\nsigned with sbsign / pesign"];
+  keys  [label="Kernel keyrings\n.builtin_trusted_keys\n.secondary_trusted_keys\n.platform (db + MOK)", shape=box];
+  mods  [label="Kernel modules (.ko)\nappended PKCS#7 signature\nchecked by CONFIG_MODULE_SIG"];
+  lock  [label="Lockdown LSM\n(integrity | confidentiality)", fillcolor="#fde8e8", color="#b54a4a"];
+  own   [label="Alternative: own the db\n(sbctl / custom PK, KEK, db)", fillcolor="#f2f2f2", color="#888888", style="rounded,filled,dashed"];
+
+  fw   -> shim [label=" verifies with db"];
+  shim -> grub [label=" verifies with\n vendor cert or MOK"];
+  mok  -> shim [style=dashed, label=" trusted keys"];
+  grub -> ukiK [label=" shim_lock protocol\n verifies"];
+  ukiK -> keys [label=" boots, loads\n built-in + platform certs"];
+  keys -> mods [label=" verify signature\n at load time"];
+  ukiK -> lock [style=dashed, label=" Secure Boot on:\n distro kernels enable"];
+  own  -> fw   [style=dashed, label=" replaces\n vendor keys"];
+}

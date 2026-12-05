@@ -1,0 +1,32 @@
+// Sequence diagram: verifying a kernel.org release tarball.
+digraph verify_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.5];
+  user [label="User (shell)"]; cdn [label="cdn.kernel.org"]; wkd [label="kernel.org WKD"]; gpg [label="gpg"]; cu [label="xz / sha256sum"];
+  {rank=same; edge [style=invis]; user -> cdn -> wkd -> gpg -> cu;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  user -> u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7 -> u8 -> u9 -> u10 -> u11 -> u12 -> u13 -> u14;
+  cdn  -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10 -> c11 -> c12 -> c13 -> c14;
+  wkd  -> w1 -> w2 -> w3 -> w4 -> w5 -> w6 -> w7 -> w8 -> w9 -> w10 -> w11 -> w12 -> w13 -> w14;
+  gpg  -> g1 -> g2 -> g3 -> g4 -> g5 -> g6 -> g7 -> g8 -> g9 -> g10 -> g11 -> g12 -> g13 -> g14;
+  cu   -> x1 -> x2 -> x3 -> x4 -> x5 -> x6 -> x7 -> x8 -> x9 -> x10 -> x11 -> x12 -> x13 -> x14;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; u1; c1; w1; g1; x1}  u1 -> c1 [xlabel="GET linux-7.3.7.tar.xz"];
+  {rank=same; u2; c2; w2; g2; x2}  c2 -> u2 [xlabel="tarball (155 MiB)", style=dashed];
+  {rank=same; u3; c3; w3; g3; x3}  u3 -> c3 [xlabel="GET sha256sums.asc, linux-7.3.7.tar.sign"];
+  {rank=same; u4; c4; w4; g4; x4}  c4 -> u4 [xlabel="clear-signed checksums, detached signature", style=dashed];
+  {rank=same; u5; c5; w5; g5; x5}  u5 -> g5 [xlabel="gpg --locate-keys torvalds@ gregkh@ autosigner@"];
+  {rank=same; u6; c6; w6; g6; x6}  g6 -> w6 [xlabel="HTTPS WKD lookup"];
+  {rank=same; u7; c7; w7; g7; x7}  w7 -> g7 [xlabel="public keys (import)", style=dashed];
+  {rank=same; u8; c8; w8; g8; x8}  u8 -> g8 [xlabel="gpg --verify sha256sums.asc"];
+  {rank=same; u9; c9; w9; g9; x9}  g9 -> u9 [xlabel="Good signature: autosigner (B886...A6B1)", style=dashed];
+  {rank=same; u10; c10; w10; g10; x10}  u10 -> x10 [xlabel="grep tarball sha256sums.asc | sha256sum -c -"];
+  {rank=same; u11; c11; w11; g11; x11}  x11 -> u11 [xlabel="linux-7.3.7.tar.xz: OK", style=dashed];
+  {rank=same; u12; c12; w12; g12; x12}  u12 -> x12 [xlabel="xz -dc linux-7.3.7.tar.xz |"];
+  {rank=same; u13; c13; w13; g13; x13}  x13 -> g13 [xlabel="uncompressed tar on stdin:\ngpg --verify linux-7.3.7.tar.sign -"];
+  {rank=same; u14; c14; w14; g14; x14}  g14 -> u14 [xlabel="Good signature: Greg Kroah-Hartman (647F...693E) -> extract", style=dashed];
+}

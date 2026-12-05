@@ -1,0 +1,34 @@
+digraph kconfig_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  subgraph cluster_inputs {
+    label="Inputs"; style="rounded,dashed"; color="#9db3d6"; fontsize=10;
+    kconfig  [label="Kconfig tree\n(Kconfig, init/Kconfig, arch/$(SRCARCH)/Kconfig,\ndrivers/*/Kconfig ... ~ symbols, types,\ndepends on / select / imply / default)"];
+    start    [label="Starting point\narch/*/configs/*_defconfig | /boot/config-$(uname -r)\n/proc/config.gz | previous .config"];
+    frags    [label="Fragments\nkernel/configs/*.config, arch/*/configs/*.config,\nconfigs/fragments/*.config (this repository)"];
+    env      [label="Toolchain probes\nCC_VERSION_TEXT, PAHOLE_VERSION,\nRUSTC_VERSION, $(cc-option ...)"];
+  }
+
+  conf [label="scripts/kconfig front-ends\nconf (oldconfig, olddefconfig, *config targets)\nmconf (menuconfig) · nconf · qconf (Qt5/Qt6) · gconf (GTK 3)", fillcolor="#dbe6f7"];
+  tools [label="Non-interactive helpers\nscripts/config · merge_config.sh\nmake <topic>.config · KCONFIG_ALLCONFIG"];
+
+  dotconfig [label=".config\n(full resolved configuration,\n\"# CONFIG_X is not set\" for n)", fillcolor="#fff4d6", color="#b08a2e"];
+  old [label=".config.old\n(previous version)"];
+  defcfg [label="defconfig\n(minimal, from make savedefconfig)"];
+
+  sync [label="syncconfig (run automatically by make)", fillcolor="#dbe6f7"];
+  autoconf [label="include/config/auto.conf\n(read by Kbuild Makefiles: obj-$(CONFIG_X))"];
+  autoh [label="include/generated/autoconf.h\n(#define CONFIG_X 1 for C code)"];
+  stamps [label="include/config/<SYMBOL> stamps\n(per-symbol dependency tracking for fixdep)"];
+  rel [label="include/config/kernel.release"];
+
+  kconfig -> conf; start -> conf; frags -> tools; env -> conf;
+  tools -> conf [label="invoke"];
+  conf -> dotconfig; dotconfig -> old [style=dashed, label="backup"];
+  dotconfig -> defcfg [style=dashed, label="savedefconfig"];
+  dotconfig -> sync;
+  sync -> autoconf; sync -> autoh; sync -> stamps; sync -> rel;
+}

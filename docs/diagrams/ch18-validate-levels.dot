@@ -1,0 +1,24 @@
+// Validation levels: each level is slower and more expensive than the one above
+// it, so the cheap levels run on every build and filter out most defects early.
+digraph validate_levels {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="Source tree + .config", shape=oval, style="filled", fillcolor="#ffffff"];
+  l1 [label="1. Build-time checks (seconds to minutes, every build)\nW=1, CONFIG_WERROR, sparse (C=1), checkpatch, coccicheck,\nkconfig symbol checks, modpost, headers, dtbs_check", width=5.6];
+  l2 [label="2. Artifact sanity before installing (seconds)\nrelease string, image, .config vs userspace, vermagic,\ndepmod, signatures, no private key in packages", width=5.6, fillcolor="#fdeaea", color="#a54a4a"];
+  l3 [label="3. Boot smoke test in a VM (seconds)\nkernel-qemu-test.sh + guest sanity script:\ntaint 0, no errors or splats, modules load", width=5.6];
+  l4 [label="4. Post-boot sanity on a canary machine (minutes)\ntaint, dmesg, failed units, devices bound to drivers,\nnetwork, storage, Secure Boot, suspend, reboot loop", width=5.6, fillcolor="#fdeaea", color="#a54a4a"];
+  l5 [label="5. Functional and regression suites (minutes to hours)\nkselftest, KUnit, LTP, fstests, blktests,\nkvm-unit-tests, perf test, BPF and net selftests", width=5.6];
+  l6 [label="6. Stress and soak (hours to days)\nstress-ng, fio, iperf3, debug kernels (lockdep, KASAN),\nfault injection, rtla/cyclictest for real time", width=5.6];
+  l7 [label="7. Performance regression (hours)\nperf bench, mmtests, Phoronix, boot time;\nrepeated runs, statistics, noise control", width=5.6];
+  l8 [label="8. Fuzzing (continuous)\nsyzkaller with KCOV + KASAN, syzbot reports", width=5.6];
+  l9 [label="9. Fleet rollout (days to weeks)\ncanary ring, then wider rings; one-shot boot\nand automatic fallback to the previous kernel", width=5.6, fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> l1 -> l2 -> l3 -> l4 -> l5 -> l6 -> l7 -> l9;
+  l5 -> l8 [style=dashed, label=" in parallel,\n test kernels"];
+  l8 -> l9 [style=dashed];
+  note [label="Fail at any level:\nstop, fix, rebuild\n(Chapters 17, 24)", shape=note, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+}

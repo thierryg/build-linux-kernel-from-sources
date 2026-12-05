@@ -1,0 +1,36 @@
+digraph choose_version {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="Which kernel and which source?", shape=oval, style="filled", fillcolor="#ffffff"];
+  q1 [label="Vendor support, certification\nor live patching required?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q2 [label="Only one option or patch\non top of the distro kernel?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q3 [label="Upstream development,\nbisecting or testing a fix?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q4 [label="Testing what the next\nmerge window brings?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q5 [label="Very recent hardware or\nnewest feature needed?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  q6 [label="Product lifetime of\nmany years (industrial)?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+
+  r_distro [label="Distribution kernel\n(HWE, backports, vendor updates)\nSection 2.5", fillcolor="#e6f4e6", color="#4a8a4a"];
+  r_dsrc   [label="Distribution kernel sources\nrebuilt with your change\nSection 4.9", fillcolor="#e6f4e6", color="#4a8a4a"];
+  r_next   [label="linux-next\n(test systems only)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  r_main   [label="Mainline git (+ stable tree)\nSections 4.4-4.7", fillcolor="#e6f4e6", color="#4a8a4a"];
+  r_stable [label="Latest stable (7.3.y)\nverified tarball or linux-7.3.y", fillcolor="#e6f4e6", color="#4a8a4a"];
+  r_cip    [label="CIP SLTS kernel\n(linux-cip) or commercial support", fillcolor="#e6f4e6", color="#4a8a4a"];
+  r_lts    [label="Newest longterm (6.18.y)\nupdated at every stable release", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> q1;
+  q1 -> r_distro [label=" yes"];
+  q1 -> q2 [label=" no"];
+  q2 -> r_dsrc [label=" yes"];
+  q2 -> q3 [label=" no"];
+  q3 -> q4 [label=" yes"];
+  q4 -> r_next [label=" yes"];
+  q4 -> r_main [label=" no"];
+  q3 -> q5 [label=" no"];
+  q5 -> r_stable [label=" yes"];
+  q5 -> q6 [label=" no"];
+  q6 -> r_cip [label=" yes"];
+  q6 -> r_lts [label=" no"];
+}

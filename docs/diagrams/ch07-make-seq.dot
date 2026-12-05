@@ -1,0 +1,30 @@
+// Sequence diagram: what "make O=dir -jN" does (based on the template seq-template.dot)
+digraph make_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.45];
+  node  [width=1.3];
+  dev [label="Developer"]; top [label="Top Makefile\n(O= sub-make)"]; kc [label="Kconfig\n(conf)"]; host [label="Host tools\n(scripts/)"]; kb [label="Kbuild\nrecursion"]; mp [label="modpost"]; lk [label="link-vmlinux.sh\n+ arch/boot"];
+  {rank=same; edge [style=invis]; dev -> top -> kc -> host -> kb -> mp -> lk;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  dev -> d1 -> d2 -> d3 -> d4 -> d5 -> d6 -> d7 -> d8 -> d9 -> d10;
+  top -> t1 -> t2 -> t3 -> t4 -> t5 -> t6 -> t7 -> t8 -> t9 -> t10;
+  kc -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10;
+  host -> h1 -> h2 -> h3 -> h4 -> h5 -> h6 -> h7 -> h8 -> h9 -> h10;
+  kb -> k1 -> k2 -> k3 -> k4 -> k5 -> k6 -> k7 -> k8 -> k9 -> k10;
+  mp -> m1 -> m2 -> m3 -> m4 -> m5 -> m6 -> m7 -> m8 -> m9 -> m10;
+  lk -> l1 -> l2 -> l3 -> l4 -> l5 -> l6 -> l7 -> l8 -> l9 -> l10;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; d1; t1; c1; h1; k1; m1; l1}  d1 -> t1 [xlabel="make O=dir -jN"];
+  {rank=same; d2; t2; c2; h2; k2; m2; l2}  t2 -> c2 [xlabel="syncconfig (.config changed?)"];
+  {rank=same; d3; t3; c3; h3; k3; m3; l3}  c3 -> t3 [xlabel="auto.conf, autoconf.h", style=dashed];
+  {rank=same; d4; t4; c4; h4; k4; m4; l4}  t4 -> h4 [xlabel="prepare: build host tools"];
+  {rank=same; d5; t5; c5; h5; k5; m5; l5}  t5 -> k5 [xlabel="descend into dirs"];
+  {rank=same; d6; t6; c6; h6; k6; m6; l6}  k6 -> t6 [xlabel="built-in.a, *.o (obj-m), modules.order", style=dashed];
+  {rank=same; d7; t7; c7; h7; k7; m7; l7}  t7 -> m7 [xlabel="vmlinux.o + modules: MODPOST"];
+  {rank=same; d8; t8; c8; h8; k8; m8; l8}  m8 -> t8 [xlabel="Module.symvers, *.mod.c -> LD [M] *.ko", style=dashed];
+  {rank=same; d9; t9; c9; h9; k9; m9; l9}  t9 -> l9 [xlabel="link vmlinux, bzImage"];
+  {rank=same; d10; t10; c10; h10; k10; m10; l10}  l10 -> d10 [xlabel="bzImage is ready", style=dashed];
+}

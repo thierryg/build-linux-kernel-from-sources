@@ -1,0 +1,18 @@
+digraph install_hooks {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  mk   [label="sudo make install\n(scripts/install.sh)"];
+  pick [label="First executable found wins:\n1. ~/bin/installkernel\n2. /sbin/installkernel\n3. arch/$SRCARCH/install.sh\n4. arch/$SRCARCH/boot/install.sh", shape=box];
+  deb  [label="Debian/Ubuntu: installkernel\n(debianutils)\ncopies to /boot, run-parts\n/etc/kernel/postinst.d"];
+  sd   [label="Fedora, RHEL, openSUSE:\ninstallkernel wrapper\n-> kernel-install add (dracut, BLS)"];
+  gen  [label="Gentoo: sys-kernel/installkernel\nUSE=dracut grub systemd-boot uki ..."];
+  arch [label="Fallback x86 install.sh:\n/boot/vmlinuz + System.map,\nruns LILO if present (legacy)", fillcolor="#f7f1e3"];
+  hooks[label="Hooks generate the initramfs\n(initramfs-tools, dracut, mkinitcpio, ukify)\nand update the boot loader\n(update-grub, BLS entry, UKI, grubby)", fillcolor="#e6f2e6"];
+
+  mk -> pick;
+  pick -> deb; pick -> sd; pick -> gen; pick -> arch [style=dashed];
+  deb -> hooks; sd -> hooks; gen -> hooks;
+}

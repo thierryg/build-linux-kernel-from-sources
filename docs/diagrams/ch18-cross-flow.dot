@@ -1,0 +1,35 @@
+digraph cross_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  subgraph cluster_tc {
+    label="Toolchain (pick one)"; fontsize=10; color="#9fb3d1"; style="rounded,dashed";
+    gnu  [label="GNU cross toolchain\nARCH=arm64\nCROSS_COMPILE=aarch64-linux-gnu-"];
+    llvm [label="LLVM (multi-target)\nARCH=arm64 LLVM=1"];
+  }
+  src    [label="Verified kernel sources\n(scripts/kernel-fetch.sh)", fillcolor="#f2f2f2", color="#888888"];
+  cfg    [label="Configure\nmake defconfig | <board>_defconfig\n+ fragments (merge_config.sh)"];
+  build  [label="Build\nmake Image(.gz) modules dtbs"];
+  out    [label="Artifacts\narch/arm64/boot/Image\narch/arm64/boot/dts/<vendor>/*.dtb\nmodules (INSTALL_MOD_PATH=staging)"];
+  check  [label="Optional checks\nmake dtbs_check (dt-schema)", fillcolor="#fff6e0", color="#b5852b"];
+
+  subgraph cluster_boot {
+    label="Boot path on the target"; fontsize=10; color="#9fb3d1"; style="rounded,dashed";
+    booti  [label="U-Boot booti\nImage + DTB + initramfs"];
+    fit    [label="U-Boot FIT\nmkimage -f image.its\nbootm"];
+    ext    [label="U-Boot standard boot\n/boot/extlinux/extlinux.conf"];
+    uefi   [label="UEFI (arm64 servers, SBCs\nwith EDK2/U-Boot EFI)\nGRUB / systemd-boot"];
+  }
+  target [label="Target reaches userspace\n(serial console, then tests)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  bs     [label="Or let a build system drive it all:\nBuildroot (make linux-menuconfig)\nYocto (bitbake virtual/kernel)", fillcolor="#f2f2f2", color="#888888"];
+
+  src -> cfg;
+  gnu -> cfg; llvm -> cfg;
+  cfg -> build -> out;
+  out -> check [style=dashed];
+  out -> booti; out -> fit; out -> ext; out -> uefi;
+  booti -> target; fit -> target; ext -> target; uefi -> target;
+  bs -> cfg [style=dashed, label=" wraps"];
+}

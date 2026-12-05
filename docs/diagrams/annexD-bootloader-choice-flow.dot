@@ -1,0 +1,48 @@
+// Annex D, Figure D.5: choosing a boot loader and a kernel image format.
+digraph annexD_bootloader_choice_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="Start: what firmware\ndoes the machine have?", shape=oval, style="filled", fillcolor="#ffffff"];
+  fwq [label="Firmware type", shape=diamond, style="filled", fillcolor="#fff4e0"];
+
+  sbq [label="Secure Boot with\nMicrosoft-signed shim?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  multi [label="Several OSes, Btrfs/LVM /boot,\nencrypted /boot, or distro default?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  tpm [label="Want measured boot,\nTPM-sealed LUKS, one\nsigned artifact?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+
+  grub [label="shim + GRUB 2\nvmlinuz (bzImage/Image, signed PE)\n+ separate initramfs", fillcolor="#e6f4e6", color="#4a8a4a"];
+  uki [label="systemd-boot (or shim) + UKI\nsigned .efi with .linux .initrd\n.cmdline; PCR 11 policy", fillcolor="#e6f4e6", color="#4a8a4a"];
+  sdb [label="systemd-boot + BLS Type 1\nor rEFInd / Limine", fillcolor="#e6f4e6", color="#4a8a4a"];
+  stub [label="No loader: EFI stub direct\n(efibootmgr), appliances/VMs", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  bios [label="Legacy BIOS:\nGRUB 2 (i386-pc), syslinux/extlinux\nor Limine; bzImage + initramfs", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  emb [label="Need verified boot\non the board?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  fit [label="U-Boot + signed FIT (.itb)\nImage(.gz) + DTB + initramfs\n(Section 19.6.5)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  ext [label="U-Boot bootstd + extlinux.conf\narm64 Image / Image.gz (booti),\narm zImage (bootz)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  rpi [label="Raspberry Pi firmware\nconfig.txt kernel= / initramfs", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  net [label="PXE / iPXE / UEFI HTTP boot\nfetch vmlinuz + initramfs\n(or a UKI) over the network", fillcolor="#e6f4e6", color="#4a8a4a"];
+  kx [label="kexec (kexec_file_load +\nKEXEC_SIG): reboot into a\nkernel from a running one", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> fwq;
+  fwq -> sbq [label=" UEFI (x86, arm64\n servers)"];
+  fwq -> bios [label=" BIOS / CSM"];
+  fwq -> emb [label=" U-Boot (SoC boards)"];
+  other [label="Other case?", shape=diamond, style="filled", fillcolor="#fff4e0"];
+  fwq -> other [label=" other"];
+  other -> rpi [label=" Raspberry Pi"];
+  other -> net [label=" diskless"];
+  other -> kx [label=" running Linux,\n fast reboot / kdump", style=dashed];
+  sbq -> multi [label=" yes"];
+  sbq -> tpm [label=" no, or own keys\n in db"];
+  multi -> grub [label=" yes"];
+  multi -> tpm [label=" no"];
+  tpm -> uki [label=" yes"];
+  tpm -> sdb [label=" no"];
+  sdb -> stub [style=dashed, label=" minimal"];
+  emb -> fit [label=" yes"];
+  emb -> ext [label=" no"];
+}

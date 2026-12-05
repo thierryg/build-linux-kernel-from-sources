@@ -1,0 +1,70 @@
+// Annex F: the kernel's symbol tables, who generates them and who consumes them.
+digraph symbol_tables_map {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  compound=true;
+
+  src   [label="Sources + .config\n(EXPORT_SYMBOL*, MODULE_IMPORT_NS)", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  subgraph cluster_tools {
+    label="Build tools (Chapter 7)"; fontname="DejaVu Sans"; fontsize=10; color="#9fb3d1"; style="rounded";
+    cc      [label="gcc / clang\n+ objtool"];
+    gks     [label="genksyms /\ngendwarfksyms"];
+    modpost [label="modpost"];
+    lvm     [label="link-vmlinux.sh\nscripts/kallsyms, nm,\nmksysmap, pahole"];
+  }
+
+  subgraph cluster_image {
+    label="Loaded with the kernel (present in production)"; fontname="DejaVu Sans"; fontsize=10; color="#a54a4a"; style="rounded";
+    kall  [label="kallsyms tables\nkallsyms_names, _offsets...", fillcolor="#fdeaea", color="#a54a4a"];
+    ksym  [label="__ksymtab, __kflagstab,\n__kcrctab, __ksymtab_strings", fillcolor="#fdeaea", color="#a54a4a"];
+    orc   [label="ORC tables\n.orc_unwind(_ip)", fillcolor="#fdeaea", color="#a54a4a"];
+    btf   [label="BTF\n/sys/kernel/btf/vmlinux", fillcolor="#fdeaea", color="#a54a4a"];
+  }
+
+  subgraph cluster_files {
+    label="Files in the build tree or debug/devel packages"; fontname="DejaVu Sans"; fontsize=10; color="#4a8a4a"; style="rounded";
+    elf    [label="vmlinux .symtab\n+ DWARF .debug_*", fillcolor="#e6f4e6", color="#4a8a4a"];
+    smap   [label="System.map", fillcolor="#e6f4e6", color="#4a8a4a"];
+    symv   [label="Module.symvers\n(vmlinux.symvers)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    ko     [label="*.ko: .symtab,\n__versions, .modinfo", fillcolor="#e6f4e6", color="#4a8a4a"];
+  }
+
+  oops  [label="Oops / WARN / %pS\n/proc/kallsyms", shape=oval, style="filled", fillcolor="#ffffff"];
+  trace [label="ftrace, kprobes, perf,\nbpftrace, livepatch", shape=oval, style="filled", fillcolor="#ffffff"];
+  load  [label="Module loader\n(resolve, GPL, NS, CRC)", shape=oval, style="filled", fillcolor="#ffffff"];
+  dbg   [label="gdb, crash, addr2line,\nfaddr2line, decode_stacktrace.sh", shape=oval, style="filled", fillcolor="#ffffff"];
+  ext   [label="External modules,\nDKMS, kABI checks", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  src -> cc;
+  src -> gks [label=" exports"];
+  cc -> elf [label=" symbols,\n DWARF"];
+  cc -> orc [label=" objtool"];
+  gks -> modpost [label=" CRCs\n (#SYMVER)"];
+  cc -> modpost [label=" vmlinux.o,\n *.o"];
+  modpost -> ksym [label=" .vmlinux.export.c"];
+  modpost -> symv;
+  modpost -> ko [label=" *.mod.c"];
+  lvm -> kall;
+  lvm -> smap;
+  lvm -> btf [label=" pahole -J"];
+  cc -> lvm;
+
+  kall -> oops;
+  kall -> trace;
+  btf -> trace;
+  orc -> oops [label=" unwinding"];
+  ksym -> load;
+  ko -> load;
+  elf -> dbg;
+  smap -> dbg [style=dashed, label=" no DWARF"];
+  symv -> ext;
+
+  // stack the two artifact groups vertically to keep the figure narrow
+  orc -> smap [style=invis];
+  kall -> ko [style=invis];
+  btf -> symv [style=invis];
+  ksym -> elf [style=invis];
+}

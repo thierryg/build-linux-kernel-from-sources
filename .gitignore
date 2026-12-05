@@ -1,0 +1,26 @@
+# Documentation build intermediates (docs/build-pdf.sh)
+docs/build/
+docs/*.pdf.tmp.*
+
+# Kernel sources, build trees and packages fetched/built with the scripts
+linux-*/
+build-*/
+*.tar.xz
+*.tar.sign
+sha256sums.asc
+*.deb
+*.rpm
+*.pkg.tar.*
+
+# Signing keys: never commit private keys
+keys/
+*.key
+*.priv
+signing_key.pem
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
